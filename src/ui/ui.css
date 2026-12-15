@@ -19,6 +19,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #16241d; col
 #ui { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
 #ui > * { pointer-events: auto; }
 #ui .pass { pointer-events: none; }
+/* 画面いっぱいの HUD は指を通す（ボタンなどの子だけが受ける）。これがないと iPad でスティックと視点の指が届かない */
+#ui > .hud { pointer-events: none; }
 button { font-family: inherit; color: inherit; }
 input { font-family: inherit; }
 
