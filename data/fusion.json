@@ -1,0 +1,38 @@
+{
+  "lines": { "beast": "獣", "dragon": "竜", "bug": "虫", "bird": "鳥", "aqua": "水棲", "spirit": "精霊", "mineral": "鉱物", "demon": "悪魔" },
+  "lineNear": {
+    "beast": ["dragon", "bird", "aqua"], "dragon": ["beast", "bird", "mineral"], "bug": ["spirit", "bird"], "bird": ["dragon", "bug", "beast"],
+    "aqua": ["spirit", "beast"], "spirit": ["aqua", "bug", "demon"], "mineral": ["dragon", "demon"], "demon": ["spirit", "mineral"]
+  },
+  "compat": { "base": 25, "sameEl": 30, "strongEl": 15, "weakEl": -10, "lightDark": 10, "sameRole": 20, "sameLine": 20, "nearLine": 10, "totsuMax": 15, "lvFree": 5, "lvPer": 3, "lvMax": 15, "note": 5 },
+  "rolePairs": { "atk-spd": 15, "def-heal": 15, "dis-spd": 10, "atk-dis": 10, "atk-def": 10, "dis-heal": 10, "def-dis": 5, "heal-spd": 5 },
+  "share": { "great": 0.5, "success": 0.35, "normal": 0.2, "fail": 0 },
+  "failLoss": 0.1,
+  "maxFusions": 10,
+  "maxSlotBonus": 2,
+  "fee": { "base": 100, "perLevel": 10 },
+  "grades": {
+    "great": { "name": "大成功", "color": "#E2BD66" },
+    "success": { "name": "成功", "color": "#3FD38A" },
+    "normal": { "name": "ふつう", "color": "#9FC8F0" },
+    "fail": { "name": "失敗", "color": "#B8A8A0" }
+  },
+  "inherit": { "min": 200, "max": 2000, "fuelPerWorld": { "1": "forest_dew", "2": "forge_ember", "3": "mirage_shard", "4": "ice_shard", "5": "coral_shard", "6": "geode_shard", "7": "sky_feather", "8": "abyss_iron" }, "mismatch": 0.7, "recordGold": 300, "recordShards": 3 },
+  "clothCraft": { "need": "old_cloth", "gold": 300 },
+  "recipes": [
+    { "result": "homurakaze", "base": "meradora", "mat": "kazakiri", "cond": { "baseTotsu": 10, "weather": "sunny", "period": ["day"] },
+      "hint": "火の竜の子と、風の小竜。晴れた昼、炎は風に乗って燃え広がる……", "condText": "土台の凸10以上・晴れの昼" },
+    { "result": "gekkagitsune", "base": "kagerougitsune", "mat": "tsukiyoga", "cond": { "weather": "sunny", "period": ["night"] },
+      "hint": "陽炎の狐と、月夜の蛾。月の出ている夜に、狐の耳に翅の模様が浮かぶという。", "condText": "月の出ている夜（晴れの夜）" },
+    { "result": "shimotomoshi", "base": "shimorei", "mat": "yumeran", "cond": { "world": 4, "weather": "blizzard" },
+      "hint": "霜の精と、ちょうちんの精霊。吹雪の夜には、凍えた旅人のもとに氷の灯りが現れる。", "condText": "世界4の吹雪のとき" },
+    { "result": "niwashiro", "base": "yadoshiro", "mat": "kokedango", "cond": { "weather": "rain" },
+      "hint": "城を背負うやどかりと、花畑を背負うだんごむし。雨の日、城の上に庭が生まれる。", "condText": "雨の日" },
+    { "result": "hikarimayu", "base": "itobotaru", "mat": "mitsumofu", "cond": { "world": 1, "zone": "flower" },
+      "hint": "光る糸のつちぼたると、蜜を運ぶ蜂。花の丘のそばで、光の繭が編まれる。", "condText": "世界1の花の丘の近く" },
+    { "result": "hayatemimi", "base": "hayatebusa", "mat": "soyomimi", "cond": { "weather": "wind" },
+      "hint": "空のはやぶさと、草原のうさぎ。風の強い日、うさぎは翼を得る。", "condText": "風の強い日" },
+    { "result": "hakuryu", "base": "jaryu", "mat": "aurojika", "cond": { "baseTotsu": 50, "item": "ancient_bone" },
+      "hint": "邪竜の子を、オーロラの光と古竜の骨で清める。首の鎖は金に変わる。", "condText": "土台の凸50以上・古竜の骨を1つ使う" }
+  ]
+}

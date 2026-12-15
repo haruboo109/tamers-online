@@ -1,0 +1,43 @@
+{
+  "rules": {
+    "rooms": {
+      "town": {
+        "$n": {
+          "players": {
+            ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password'",
+            "$uid": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === $uid",
+              ".validate": "newData.hasChildren(['x', 'z', 't'])",
+              "i": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+              "x": { ".validate": "newData.isNumber() && newData.val() > -2000 && newData.val() < 2000" },
+              "z": { ".validate": "newData.isNumber() && newData.val() > -2000 && newData.val() < 2000" },
+              "y": { ".validate": "newData.isNumber()" },
+              "s": { ".validate": "newData.isNumber()" },
+              "t": { ".validate": "newData.isNumber() && newData.val() <= now + 5000" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    },
+    "bus": {
+      "$name": {
+        "ev": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password'",
+          ".indexOn": ["t"],
+          "$id": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && ((!data.exists() && newData.child('u').val() === auth.uid) || (!newData.exists() && (data.child('u').val() === auth.uid || data.child('t').val() < now - 60000)))",
+            ".validate": "newData.hasChildren(['u', 't', 'j']) && newData.child('j').isString() && newData.child('j').val().length <= 30000 && newData.child('t').isNumber() && newData.child('t').val() <= now + 5000"
+          }
+        },
+        "st": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password'",
+          "$uid": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['u', 't', 'j']) && newData.child('u').val() === auth.uid && newData.child('j').isString() && newData.child('j').val().length <= 30000"
+          }
+        }
+      }
+    }
+  }
+}

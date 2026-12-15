@@ -1,0 +1,113 @@
+{
+  "1": {
+    "name": "フェルンの野", "en": "FERN MEADOW", "kind": "草原", "color": "#5DBB46", "scene": "world1",
+    "lv": [3, 8], "rec": [10, 13], "bossLv": 13, "boss": "verdarion", "lantern": "lantern_w1",
+    "restKind": "キャンプと休み石",
+    "rest": [
+      { "id": "camp", "name": "キャンプ", "pos": [-50, 0, 40], "spawn": [-48.4, 0, 41.4], "rot": 0, "marker": "camp" },
+      { "id": "bridge", "name": "小川の橋", "pos": [27.6, 0, 22.6], "spawn": [29.6, 0, 24.4], "rot": 2.3, "marker": "waystone" },
+      { "id": "path", "name": "森の小道", "pos": [31.8, 0, -27.0], "spawn": [33.8, 0, -25.4], "rot": 2.6, "marker": "waystone" }
+    ],
+    "entrance": "世界の入口（ワープ台）",
+    "bossDoor": "大樹の広場の前"
+  },
+  "2": {
+    "name": "ヴァルカ火山", "en": "VULCA VOLCANO", "kind": "火山", "color": "#E8642E", "scene": "world2",
+    "lv": [8, 17], "rec": [18, 22], "bossLv": 22, "boss": "calderos", "multi": "tataragigas", "lantern": "lantern_w2",
+    "restKind": "温泉", "open": "boss1",
+    "rest": [
+      { "id": "foot", "name": "麓の湯", "pos": [-61.6, 0, 72.6], "spawn": [-59.0, 0, 71.0], "rot": -0.86, "marker": "spring", "always": true },
+      { "id": "valley", "name": "温泉の谷", "pos": [36.0, 0, 21.4], "spawn": [37.0, 0, 19.8], "rot": -0.12, "marker": "spring" },
+      { "id": "mine", "name": "坑道の湯", "pos": [58.8, 0, -11.2], "spawn": [58.2, 0, -12.8], "rot": 0.69, "marker": "spring" }
+    ],
+    "entrance": "世界の入口（ワープ台）",
+    "bossDoor": "火口の大扉の前",
+    "doorSpecies": 5
+  },
+  "3": {
+    "name": "サブラの砂海", "en": "SABRA SANDSEA", "kind": "砂漠", "color": "#E8C36A", "scene": "world3",
+    "lv": [18, 27], "rec": [28, 32], "bossLv": 32, "boss": "scorlex", "multi": "miraje", "lantern": "lantern_w3",
+    "restKind": "オアシス", "open": "boss2",
+    "rest": [
+      { "id": "port", "name": "砂の港", "pos": [-83.0, 0, 70.0], "spawn": [-81.4, 0, 71.4], "rot": -2.29, "marker": "oasis", "always": true },
+      { "id": "oasis", "name": "オアシスの泉", "pos": [2.0, 0, 51.0], "spawn": [3.6, 0, 52.4], "rot": -2.29, "marker": "oasis" },
+      { "id": "colonnade", "name": "柱廊の日陰", "pos": [52.0, 0, 29.0], "spawn": [53.6, 0, 30.4], "rot": -2.29, "marker": "oasis" },
+      { "id": "stairs", "name": "大階段のふもと", "pos": [23.0, 0, -40.0], "spawn": [24.6, 0, -38.6], "rot": -2.29, "marker": "oasis" }
+    ],
+    "entrance": "砂の港（ワープ台）",
+    "bossDoor": "王墓の扉の前",
+    "doorSpecies": 5
+  },
+  "4": {
+    "name": "ニヴェの雪原", "en": "NIVE SNOWFIELD", "kind": "氷雪", "color": "#7FCBE8", "scene": "world4",
+    "lv": [30, 39], "rec": [40, 44], "bossLv": 44, "boss": "silvarou", "multi": "glacimos", "lantern": "lantern_w4",
+    "restKind": "篝火", "open": "boss3",
+    "rest": [
+      { "id": "station", "name": "氷の駅", "pos": [-68.0, 0, 69.5], "spawn": [-66.2, 0, 71.1], "rot": -2.2974, "marker": "bonfire", "always": true },
+      { "id": "lake", "name": "湖のほとり", "pos": [14.0, 0, 47.0], "spawn": [15.8, 0, 48.6], "rot": -2.2974, "marker": "bonfire" },
+      { "id": "forest", "name": "森の切り株", "pos": [59.0, 0, 32.0], "spawn": [60.8, 0, 33.6], "rot": -2.2974, "marker": "bonfire" },
+      { "id": "cave", "name": "氷晶の洞", "pos": [88.0, 0, -17.0], "spawn": [89.8, 0, -15.4], "rot": -2.2974, "marker": "bonfire" }
+    ],
+    "entrance": "氷の駅（ワープ台）",
+    "bossDoor": "白銀の神殿の扉の前",
+    "doorSpecies": 5
+  },
+  "5": {
+    "name": "マーレの群島", "en": "MARE ARCHIPELAGO", "kind": "海と水辺", "color": "#4FA6E8", "scene": "world5",
+    "lv": [40, 49], "rec": [50, 54], "bossLv": 54, "boss": "marenadia", "multi": "tripleshachin", "lantern": "lantern_w5",
+    "restKind": "桟橋", "open": "boss4",
+    "rest": [
+      { "id": "pier", "name": "白砂の桟橋", "pos": [-74.0, 0, 79.0], "spawn": [-72.2, 0, 80.6], "rot": -2.2974, "marker": "pier", "always": true },
+      { "id": "palm", "name": "椰子の島の桟橋", "pos": [14.0, 0, 66.0], "spawn": [15.8, 0, 67.6], "rot": -2.2974, "marker": "pier" },
+      { "id": "entrance", "name": "入口の島", "pos": [68.0, 0, -10.0], "spawn": [69.8, 0, -8.4], "rot": -2.2974, "marker": "pier" },
+      { "id": "city", "name": "泡の都の広場", "pos": [20.0, 0, -38.0], "spawn": [21.8, 0, -36.4], "rot": -2.2974, "marker": "pier" }
+    ],
+    "entrance": "白砂の桟橋（ワープ台）",
+    "bossDoor": "深淵の大聖堂の扉の前",
+    "doorSpecies": 5
+  },
+  "6": {
+    "name": "ジオードの地底洞", "en": "GEODE DEPTHS", "kind": "地底洞窟", "color": "#A88A6A", "scene": "world6",
+    "lv": [51, 59], "rec": [61, 64], "bossLv": 64, "boss": "glowvarm", "multi": "gemaria", "lantern": "lantern_w6",
+    "restKind": "鉱夫のランプ", "open": "boss5",
+    "rest": [
+      { "id": "station", "name": "昇降場のランプ", "pos": [-80.0, 0, 68.0], "spawn": [-78.2, 0, 69.8], "rot": -2.3562, "marker": "lamp", "always": true },
+      { "id": "corridor", "name": "光苔の回廊のランプ", "pos": [-40.0, 0, 30.0], "spawn": [-38.2, 0, 31.8], "rot": -2.3562, "marker": "lamp" },
+      { "id": "lake", "name": "地底湖のほとり", "pos": [52.0, 0, 44.0], "spawn": [53.8, 0, 45.8], "rot": -2.3562, "marker": "lamp" },
+      { "id": "cavern", "name": "結晶の大空洞のランプ", "pos": [68.0, 0, -20.0], "spawn": [69.8, 0, -18.2], "rot": -2.3562, "marker": "lamp" }
+    ],
+    "entrance": "地底の昇降場（ワープ台）",
+    "bossDoor": "鉱脈の心臓の扉の前",
+    "doorSpecies": 5
+  },
+  "7": {
+    "name": "ゼフィラの空島", "en": "ZEPHYRA SKYISLES", "kind": "空の島", "color": "#9EC8F5", "scene": "world7",
+    "lv": [65, 74], "rec": [75, 79], "bossLv": 79, "boss": "stratos", "multi": "twinvelm", "lantern": "lantern_w7",
+    "restKind": "風見台", "open": "boss6",
+    "rest": [
+      { "id": "port", "name": "風見の発着場の風見台", "pos": [-72.0, 0, 70.0], "spawn": [-73.83, 0, 71.22], "rot": -0.9828, "marker": "vane", "always": true },
+      { "id": "hill", "name": "風車の丘の風見台", "pos": [4.0, 0, 50.0], "spawn": [4.98, 0, 51.97], "rot": 0.4636, "marker": "vane" },
+      { "id": "forest", "name": "羽根の森の風見台", "pos": [50.0, 0, 36.0], "spawn": [52.17, 0, 35.64], "rot": 1.7359, "marker": "vane" },
+      { "id": "rocks", "name": "雷の浮岩群の風見台", "pos": [66.0, 0, -31.0], "spawn": [67.87, 0, -29.83], "rot": 1.0122, "marker": "vane" },
+      { "id": "corridor", "name": "天の回廊の風見台", "pos": [23.77, 0, -53.56], "spawn": [22.34, 0, -55.24], "rot": -2.4344, "marker": "vane" }
+    ],
+    "entrance": "風見の発着場（ワープ台）",
+    "bossDoor": "大気流の台の前",
+    "doorSpecies": 5
+  },
+  "8": {
+    "name": "ネザリアの魔界", "en": "NETHERIA ABYSS", "kind": "魔界", "color": "#8A5AD8", "scene": "world8",
+    "lv": [78, 87], "rec": [88, 92], "bossLv": 92, "boss": "netherion", "multi": "garzark", "lantern": "lantern_w8",
+    "restKind": "浄火台", "open": "boss7",
+    "rest": [
+      { "id": "gate", "name": "境界の門の浄火台", "pos": [-80.0, 0, 71.0], "spawn": [-78.1, 0, 72.7], "rot": -2.3007, "marker": "purefire", "always": true },
+      { "id": "waste", "name": "紫炎の荒野の浄火台", "pos": [-15.0, 0, 71.0], "spawn": [-13.1, 0, 72.7], "rot": -2.3007, "marker": "purefire" },
+      { "id": "grave", "name": "古竜の墓場の浄火台", "pos": [72.0, 0, 22.0], "spawn": [73.9, 0, 23.7], "rot": -2.3007, "marker": "purefire" },
+      { "id": "town", "name": "逆さの城下町の浄火台", "pos": [57.0, 0, -33.0], "spawn": [58.9, 0, -31.3], "rot": -2.3007, "marker": "purefire" },
+      { "id": "spire", "name": "嘆きの尖塔の浄火台", "pos": [14.0, 0, -54.0], "spawn": [15.9, 0, -52.3], "rot": -2.3007, "marker": "purefire" }
+    ],
+    "entrance": "境界の門（ワープ台）",
+    "bossDoor": "玉座の門の前",
+    "doorSpecies": 5
+  }
+}

@@ -1,0 +1,154 @@
+rules_version = '2';
+// テイマーズ・オンライン：Firestore のセキュリティルール
+// Firebase のサイト →「Firestore Database」→「ルール」に、このファイルの中身をぜんぶ貼って「公開」を押します。
+// 考え方：
+//   ・プレイヤー名＋パスワードでログインした人だけが使える（匿名ログインは使わない）
+//   ・自分の場所にしか書けない・値の大きさと変えてよい項目をしぼる
+//   ・名前を出す所（ランキング・大会・お知らせ・取引所・交換）は、登録したプレイヤー名と同じでないと書けない（なりすまし防止）
+//   ・セーブ（saves）と運営用の記録（players）は本人しか読めない。運営は Firebase のサイトで見る（サイトはルールの外）
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'; }
+    function isMe(u) { return signedIn() && request.auth.uid == u; }
+    function shortStr(v, n) { return v is string && v.size() <= n; }
+    function optStr(v, n) { return v == null || shortStr(v, n); }
+    function int(v, lo, hi) { return v is int && v >= lo && v <= hi; }
+    // 名前の記号（プレイヤー名から作ったもの。ログインのメールの @ の前）
+    function myKey() { return request.auth.token.email.split('@')[0]; }
+    function ownsKey(key) { return signedIn() && request.auth.token.email == key + '@tamers.example.com'; }
+    // 登録したプレイヤー名（players/{記号} の name）
+    function myName() { return get(/databases/$(database)/documents/players/$(myKey())).data.name; }
+
+    // ---------------------------------------------------------------- 運営用の記録（名前・お金・レベル・あやしい点）
+    match /players/{key} {
+      allow read: if ownsKey(key);
+      allow create, update: if ownsKey(key)
+        && request.resource.data.keys().hasOnly(['name', 'uid', 'created', 'last', 'money', 'level', 'dex', 'bosses', 'mons', 'totsu', 'playH', 'warn'])
+        && shortStr(request.resource.data.name, 24) && request.resource.data.name.size() >= 1
+        && (resource == null || request.resource.data.name == resource.data.name)      // 名前はあとから変えられない
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.last == request.time
+        && (!('money' in request.resource.data) || int(request.resource.data.money, 0, 999999999))
+        && (!('level' in request.resource.data) || int(request.resource.data.level, 0, 999))
+        && (!('warn' in request.resource.data) || (request.resource.data.warn is list && request.resource.data.warn.size() <= 12));
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------- セーブ（本人だけ。15秒より短い間かくの書きこみは断る）
+    match /saves/{key} {
+      function okSave() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['j', 'upd', 't']) && d.j is string && d.j.size() <= 900000 && d.upd is int && d.t == request.time;
+      }
+      allow read: if ownsKey(key);
+      allow create: if ownsKey(key) && okSave();
+      allow update: if ownsKey(key) && okSave() && request.time > resource.data.t + duration.value(15, 's');
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------- 取引所の出品
+    match /market/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && int(request.resource.data.n, 1, 999)
+        && int(request.resource.data.price, 1, 99999999)
+        && request.resource.data.created == request.time
+        && optStr(request.resource.data.item, 40)
+        && optStr(request.resource.data.monJ, 20000)
+        && shortStr(request.resource.data.by.name, 24) && request.resource.data.by.name == myName();
+      // 買う・AIの買い手・取り下げ：残りの数 n を減らすだけ。ほかの人は出品から60秒たってから
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+        && request.resource.data.n is int
+        && request.resource.data.n >= 0 && request.resource.data.n < resource.data.n
+        && (resource.data.uid == request.auth.uid || request.time > resource.data.created + duration.value(60, 's'));
+      allow delete: if isMe(resource.data.uid);
+
+      // 同じ2秒の購入希望（抽選のため）
+      match /requests/{u} {
+        allow read: if signedIn();
+        allow create, update: if isMe(u)
+          && int(request.resource.data.k, 1, 10)
+          && request.resource.data.at == request.time
+          && shortStr(request.resource.data.name, 24);
+        allow delete: if isMe(u) || (signedIn() && resource.data.at < request.time - duration.value(1, 'm'));
+      }
+    }
+
+    // 売上：買った人が作り、出品した人だけが読んで消す
+    match /sales/{seller}/items/{id} {
+      allow create: if signedIn()
+        && request.resource.data.buyerUid == request.auth.uid
+        && int(request.resource.data.n, 1, 10)
+        && shortStr(request.resource.data.buyer, 24);
+      allow read, delete: if isMe(seller);
+    }
+
+    // ---------------------------------------------------------------- 週のランキング（{週}_{板}）
+    // 点数の上限は板ごと（闘技場はレート・図鑑は登録数＋特別な子×2・ボス貢献と凸は大きめ）。5秒より短い間かくの書きこみは断る
+    match /rankings/{board}/rows/{u} {
+      function scoreMax() {
+        let k = board.split('_')[1];
+        return k == 'arena' ? 5000 : (k == 'dex' ? 20000 : 100000000);
+      }
+      allow read: if signedIn();
+      allow create, update: if isMe(u)
+        && int(request.resource.data.score, 0, scoreMax())
+        && request.resource.data.t == request.time
+        && (resource == null || request.time > resource.data.t + duration.value(5, 's'))
+        && shortStr(request.resource.data.name, 24) && request.resource.data.name == myName()
+        && shortStr(request.resource.data.title, 24);
+    }
+
+    // ---------------------------------------------------------------- 週末大会の参加者
+    match /tours/{week}/entries/{u} {
+      allow read: if signedIn();
+      allow create, update: if isMe(u)
+        && shortStr(request.resource.data.name, 24) && request.resource.data.name == myName()
+        && shortStr(request.resource.data.teamJ, 60000)
+        && shortStr(request.resource.data.lookJ, 600)
+        && int(request.resource.data.rate, 0, 5000);
+    }
+
+    // ---------------------------------------------------------------- お知らせ（30日より古いものは、だれでも消せる）
+    match /notices/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.text, 150)
+        && shortStr(request.resource.data.type, 16)
+        && request.resource.data.who == myName()
+        && request.resource.data.t == request.time;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.t < request.time - duration.value(30, 'd'));
+    }
+
+    // ---------------------------------------------------------------- 魔獣使いどうしの交換
+    match /tradeOffers/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.state == 'open'
+        && shortStr(request.resource.data.giveJ, 20000)
+        && shortStr(request.resource.data.wantJ, 2000)
+        && shortStr(request.resource.data.name, 24) && request.resource.data.name == myName();
+      // 応じる：open → taken（応じた人は自分・自分の申し出には応じられない）。出した人の取り下げ：open → closed
+      allow update: if signedIn() && resource.data.state == 'open' && (
+          (request.resource.data.state == 'taken'
+            && request.resource.data.taker == request.auth.uid
+            && resource.data.uid != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'taker', 'takerName']))
+       || (request.resource.data.state == 'closed'
+            && resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])));
+      allow delete: if isMe(resource.data.uid) && resource.data.state != 'open';
+    }
+    // 受け取り箱：応じた人が作り、申し出を出した人だけが読んで消す
+    match /tradeInbox/{u}/items/{id} {
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && shortStr(request.resource.data.gotJ, 20000);
+      allow read, delete: if isMe(u);
+    }
+  }
+}

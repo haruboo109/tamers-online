@@ -1,0 +1,221 @@
+{
+  "price": 1000,
+  "price10": 10000,
+  "guarantee10": "mythic",
+  "rarities": [
+    {
+      "id": "common",
+      "name": "コモン",
+      "rate": 0.4,
+      "color": "#A89E90",
+      "pool": [
+        [
+          "junk_pebble",
+          1,
+          1
+        ],
+        [
+          "junk_nail",
+          1,
+          1
+        ],
+        [
+          "junk_sock",
+          1,
+          1
+        ],
+        [
+          "junk_bottle",
+          1,
+          1
+        ],
+        [
+          "junk_leaf",
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "rare",
+      "name": "レア",
+      "rate": 0.3,
+      "color": "#3E8EE0",
+      "pool": [
+        [
+          "junk_shell",
+          1,
+          1
+        ],
+        [
+          "junk_glass",
+          1,
+          1
+        ],
+        [
+          "junk_coin",
+          1,
+          1
+        ],
+        [
+          "junk_toy",
+          1,
+          1
+        ],
+        [
+          "junk_crown",
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "mythic",
+      "name": "ミシック",
+      "rate": 0.159,
+      "color": "#9A52DE",
+      "pool": [
+        [
+          "kizuna_star",
+          1,
+          30
+        ],
+        [
+          "lantern_gold",
+          3,
+          14
+        ],
+        [
+          "deluxe_feed",
+          3,
+          14
+        ],
+        [
+          "tonic",
+          3,
+          10
+        ],
+        [
+          "potion",
+          5,
+          8
+        ],
+        [
+          "power_jerky",
+          3,
+          5
+        ],
+        [
+          "guard_seed",
+          3,
+          5
+        ],
+        [
+          "wind_feather",
+          3,
+          5
+        ],
+        [
+          "wisdom_leaf",
+          3,
+          5
+        ],
+        [
+          "life_root",
+          3,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "legend",
+      "name": "レジェンド",
+      "rate": 0.04,
+      "color": "#F0A020",
+      "pool": [
+        [
+          "golden_apple",
+          1,
+          30
+        ],
+        [
+          "elixir",
+          1,
+          25
+        ],
+        [
+          "charm",
+          1,
+          18
+        ],
+        [
+          "mirror_cloth",
+          1,
+          17
+        ],
+        [
+          "kizuna_bigstar",
+          1,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "niji",
+      "name": "虹",
+      "rate": 0.1,
+      "color": "rainbow",
+      "pool": [
+        [
+          "mon:keruberusu",
+          1,
+          90
+        ],
+        [
+          "mon:headless",
+          1,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "densetsu",
+      "name": "伝説",
+      "rate": 0.001,
+      "color": "#FFD23A",
+      "pool": [
+        [
+          "mon:kingdragon",
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "trade": [
+    {
+      "id": "star5",
+      "give": {
+        "kizuna_star": 5
+      },
+      "get": [
+        "kizuna_bigstar",
+        1
+      ],
+      "text": "絆の星5つを、絆の大星1つに"
+    },
+    {
+      "id": "junk10",
+      "give": {
+        "junk": 10
+      },
+      "get": [
+        "gacha_ticket",
+        1
+      ],
+      "text": "がらくた10こを、ガチャ券1枚に"
+    },
+    { "id": "raid3", "give": { "raidmat": 3 }, "get": ["charm", 1], "text": "レイドの素材3つを、守りの護符1つに" },
+    { "id": "raid5", "give": { "raidmat": 5 }, "get": ["kizuna_bigstar", 1], "text": "レイドの素材5つを、絆の大星1つに" }
+  ]
+}

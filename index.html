@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16241d">
+<title>テイマーズ・オンライン 〜八門の魔獣使い〜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Zen+Antique&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/ui/ui.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui"></div>
+<div id="boot">
+  <div class="boot-logo"><span class="t1">テイマーズ・オンライン</span><span class="t2">〜 八門の魔獣使い 〜</span></div>
+  <div class="boot-bar"><i id="bootBar"></i></div>
+  <div class="boot-msg" id="bootMsg">よみこみ中…</div>
+</div>
+<script>
+  // ファイルをダブルクリックで直接開いたとき（file://）は、ブラウザの安全のしくみで読み込めないので案内を出す
+  (function () {
+    var msg = document.getElementById('bootMsg');
+    if (location.protocol === 'file:') {
+      msg.innerHTML = 'このファイルを直接開くと、ブラウザの安全のしくみで読み込めません。<br>同じフォルダの <b>start-game.bat</b> をダブルクリックしてね（ブラウザが自動で開きます）。';
+      document.querySelector('.boot-bar').style.display = 'none';
+      return;
+    }
+    setTimeout(function () {
+      var boot = document.getElementById('boot');
+      if (boot && !boot.classList.contains('hide') && msg.textContent.indexOf('失敗') < 0) {
+        msg.innerHTML += '<br><small>時間がかかっています。インターネットにつながっているか確かめてね（3D表示の部品と文字をネットから読み込みます）。</small>';
+      }
+    }, 20000);
+  })();
+</script>
+<noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
