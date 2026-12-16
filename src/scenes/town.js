@@ -501,7 +501,7 @@ export class TownScene extends WorldScene {
       if (this.rume) d.push({ x: this.rume.pos.x, z: this.rume.pos.z, c: '#2e8a8a' });
       if (this.gold) d.push({ x: this.gold.pos.x, z: this.gold.pos.z, c: '#7c51c0' });
       if (this.penne) d.push({ x: this.penne.pos.x, z: this.penne.pos.z, c: '#2e4a6a' });
-      if (this.crowd) for (const t of this.crowd.list) d.push({ x: t.actor.pos.x, z: t.actor.pos.z, c: '#f4ead2', r: 2.2 });
+      if (this.crowd) for (const t of this.crowd.list) d.push({ x: t.actor.pos.x, z: t.actor.pos.z, c: t.ai ? '#f4ead2' : '#7fd8ff', r: t.ai ? 2.2 : 2.6 });   // ほかのプレイヤーは水色
       return d;
     };
   }

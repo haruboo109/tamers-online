@@ -120,6 +120,7 @@ export class WorldScene {
     this.hud.onMonsters = () => this.openMenu('monsters');
     this.hud.onPlate = () => this.openMenu('monsters');
     this.hud.onMap = (focus) => this.openMap(focus);
+    this.hud.onPeople = () => this.openPeople();
     if (!this.mapDestinations) { this.hud.btnMap.style.display = 'none'; this.hud.mini.querySelector('.tap')?.remove(); }
     this.hud.onLanternList = () => lanternTypes().filter((l) => lanternCount(l.id) > 0).map((l) => ({ id: l.id, name: l.name, color: l.color, n: lanternCount(l.id), on: currentLantern().id === l.id }));
     this.hud.onLanternPick = (id) => { setLantern(id); this.hud._lanKey = null; const L = DB.items[id]; this.hud.toast(`${L.name}をつかう`, 1.2); };
@@ -268,6 +269,11 @@ export class WorldScene {
       }
     }
     for (const n of this.npcs) n.update(dt, this);
+    // 世界の部屋：同じ世界にいるほかのプレイヤー（街は TownCrowd）。チュートリアルが終わってから
+    if (this.worldNo) {
+      if (this.peers) this.peers.update(dt);
+      else if (!this._peersP && (S.flags.tutorialDone || S.flags.tutorial >= 4)) this.startPeers();
+    }
     this.updateMore && this.updateMore(dt, rdt, busy);
     // カメラ
     if (!this.cinema) {
@@ -288,6 +294,8 @@ export class WorldScene {
         if (mon) this.hud.setBars(curHp(mon), calcStats(mon).hp, 0);
       }
       this.updateMinimap && this.updateMinimap();
+      const pc = this.peerCrowd();
+      this.hud.setPeople(pc ? pc.count() : null);
     }
     if (!busy && !this.battle) {
       const it = this.nearestInteract();
@@ -302,6 +310,23 @@ export class WorldScene {
     this._saveT -= rdt;
     if (this._saveT <= 0 && !this.battle && !this.cinema) { this._saveT = DB.bal.autosaveSec || 300; save(); }
     input.clearEdges();
+  }
+
+  // ---------------------------------------------------------------- ほかのプレイヤー
+  startPeers() {
+    this._peersP = import('./peers.js').then((m) => {
+      if (!this.scene || this.peers) return;
+      this.peers = new m.PeerCrowd(this, 'world' + this.worldNo);
+      this.peers.start().catch((e) => console.warn('peers', e));
+    });
+  }
+  /** この場面のほかのプレイヤーの係（街は TownCrowd、世界は PeerCrowd。ほかの場面は null） */
+  peerCrowd() { const c = this.crowd; return c && typeof c.members === 'function' ? c : this.peers || null; }   // レイドの crowd は配列なので使わない
+  /** 人数のボタン → この世界のプレイヤーの一覧 */
+  openPeople() {
+    if (this.menuOpen || this.cinema || this.battle || this._chant || !this.peerCrowd()) return;
+    this.menuOpen = true;
+    import('../ui/people.js').then(({ openPeople }) => openPeople(this, () => { this.menuOpen = false; }));
   }
 
   // ---------------------------------------------------------------- 地図とひとっとび移動
@@ -529,6 +554,7 @@ export class WorldScene {
     // 目印
     const dot = (x, z, col, r = 3) => { g.fillStyle = col; g.beginPath(); g.arc((x - p.x) * s, (z - p.z) * s, r / zoom * 1.4, 0, Math.PI * 2); g.fill(); };
     if (this.miniDots) for (const d of this.miniDots()) dot(d.x, d.z, d.c, d.r);
+    if (this.peers) for (const q of this.peers.list) dot(q.actor.pos.x, q.actor.pos.z, '#7fd8ff', 2.6);   // ほかのプレイヤー（水色）
     if (this.goal) dot(this.goal.pos.x, this.goal.pos.z, '#ff8a3a', 4);
     g.restore();
     // カメラの見ている向き（うすい扇）
@@ -561,6 +587,7 @@ export class WorldScene {
   }
 
   baseExit() {
+    if (this.peers) { this.peers.stop(); this.peers = null; }
     if (this._chant) { this._chant.ui.remove(); this._chant = null; }
     if (this.battle) { this.battle.destroy(); this.battle = null; }
     for (const a of [...this.actors, ...this.npcs]) { a.removeFrom(this.scene); a.dispose(); }

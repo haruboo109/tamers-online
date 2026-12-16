@@ -50,7 +50,13 @@ export class HUD {
     this.quest = h('div', { class: 'quest night' });
     this.quest.addEventListener('click', () => { if (this.mode === 'explore' && this.onMap) { audio.sfx('open'); this.onMap('goal'); } });
     this.clock = h('div', { class: 'clock night pass' });
+    // ほかのプレイヤーの人数（押すと一覧）。街と世界だけ出る（setPeople）
+    this.btnPeople = h('button', { class: 'peoplebtn', 'aria-label': 'この世界のプレイヤー' }, this.peopleN = h('b', {}, '1'));
+    this.btnPeople.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M1.8 20c.6-4.2 3.6-6.6 7.2-6.6s6.6 2.4 7.2 6.6z"/><circle cx="17" cy="9" r="2.9" opacity=".75"/><path d="M15.6 13.7c.5-.1 1-.2 1.4-.2 3 0 5.2 2 5.6 5.6h-4.4c-.4-2.2-1.3-4-2.6-5.4z" opacity=".75"/></svg>');
+    this.btnPeople.style.display = 'none';
+    this.btnPeople.addEventListener('click', () => { audio.sfx('open'); this.onPeople && this.onPeople(); });
     this.topbtns = h('div', { class: 'topbtns' },
+      this.btnPeople,
       this.btnMap = h('button', {}, '地図'),
       this.btnDex = h('button', {}, '図鑑'),
       this.btnMon = h('button', {}, '魔獣'),
@@ -135,6 +141,17 @@ export class HUD {
     if (this.skipBtn) this.skipBtn.style.display = this.skipOn && ex ? '' : 'none';
     if (this.party) this.party.style.display = bt && this._partyOn ? '' : 'none';
     this.root.classList.toggle('hasparty', !!(bt && this._partyOn));
+  }
+
+  /** ほかのプレイヤーの人数のボタン（自分をふくむ人数）。null で隠す */
+  setPeople(n) {
+    const on = n != null;
+    this.btnPeople.style.display = on ? '' : 'none';
+    if (on && this._peopleN !== n) {
+      if (this._peopleN != null && n > this._peopleN) { this.btnPeople.classList.remove('bump'); void this.btnPeople.offsetWidth; this.btnPeople.classList.add('bump'); }
+      this._peopleN = n; this.peopleN.textContent = String(n);
+      this.btnPeople.classList.toggle('many', n > 1);
+    }
   }
 
   /** 仲間の顔：list=[{id,name,hp(0-1),down}]、cd=交代の待ち（0-1）。null で消す */

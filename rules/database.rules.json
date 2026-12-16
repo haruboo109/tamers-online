@@ -1,18 +1,19 @@
 {
   "rules": {
     "rooms": {
-      "town": {
+      "$place": {
         "$n": {
           "players": {
-            ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password'",
+            ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && $place.matches(/^(town|world[1-8])$/)",
             "$uid": {
-              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === $uid",
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === $uid && $place.matches(/^(town|world[1-8])$/) && $n.matches(/^[1-9]$/)",
               ".validate": "newData.hasChildren(['x', 'z', 't'])",
               "i": { ".validate": "newData.isString() && newData.val().length <= 2000" },
               "x": { ".validate": "newData.isNumber() && newData.val() > -2000 && newData.val() < 2000" },
               "z": { ".validate": "newData.isNumber() && newData.val() > -2000 && newData.val() < 2000" },
               "y": { ".validate": "newData.isNumber()" },
               "s": { ".validate": "newData.isNumber()" },
+              "d": { ".validate": "newData.isString() && newData.val().length <= 40" },
               "t": { ".validate": "newData.isNumber() && newData.val() <= now + 5000" },
               "$other": { ".validate": false }
             }

@@ -7,7 +7,7 @@ import { loadData, modelUrl, charUrl, STARTERS } from './game/data.js';
 import { loadFxModels } from './game/actors.js';
 import { S, load, hasSave } from './game/state.js';
 
-export const VERSION = '第2部 版7.2.3';
+export const VERSION = '第2部 版7.3';
 const bar = document.getElementById('bootBar');
 const msg = document.getElementById('bootMsg');
 

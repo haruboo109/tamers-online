@@ -32,7 +32,8 @@ export function create() {
     sid,
     uid: sid,
     useAI: true,              // ひとりのときは AI の魔獣使いを出す
-    joinTown(self) { return new LocalRoom(sid, self); },
+    joinRoom(place, self) { return new LocalRoom(sid, self, place); },
+    joinTown(self) { return new LocalRoom(sid, self, 'town'); },
     // 交換機の窓口。同じ端末のタブどうしは同じセーブを使うので、ここでは交換しない（AIの申し出はゲームの側で作る）
     tradeDesk() {
       return { online: false, offers: async () => [], post: async () => ({ ok: false, reason: 'offline' }), accept: async () => ({ ok: false, reason: 'offline' }), close() {} };
@@ -50,14 +51,17 @@ export function create() {
 }
 
 class LocalRoom {
-  constructor(sid, self) {
+  constructor(sid, self, place = 'town') {
     this.sid = sid;
+    this.place = place;
+    this.n = 1;
+    this.error = null; this.dup = false;
     this.self = { ...self, id: sid };
     this.peers = new Map();
     this.handlers = [];
     this.lastPub = 0;
     this.state = null;
-    try { this.bc = new BroadcastChannel(CH); } catch (_) { this.bc = null; }
+    try { this.bc = new BroadcastChannel(place === 'town' ? CH : 'tamers-online.room.' + place + '.v1'); } catch (_) { this.bc = null; }
     if (this.bc) {
       this.bc.onmessage = (e) => this._recv(e.data);
       this._send({ t: 'hello' });
@@ -86,7 +90,7 @@ class LocalRoom {
     this.lastPub = now;
     this._send({ t: 'state' });
   }
-  setInfo(info) { this.self = { ...this.self, ...info }; }
+  setInfo(info) { this.self = { ...this.self, ...info }; this._send({ t: 'state' }); }
   _tick() {
     const now = performance.now();
     for (const [id, p] of this.peers) if (now - p.seen > TIMEOUT) { this.peers.delete(id); this._emit('leave', { id }); }

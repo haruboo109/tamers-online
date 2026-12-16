@@ -1076,3 +1076,43 @@ body.in-duel .floats { display: none; }
 .duel .d-rhp .bar i { display: block; height: 100%; background: linear-gradient(#ffe9a0, #e8b23a); transition: width .15s; }
 .duel .d-rhp span { font-family: var(--font-latin); min-width: 5.6em; }
 .duel .d-rhp em { font-style: normal; color: #ffb8ad; }
+
+/* ---------- ほかのプレイヤー：人数のボタンと一覧（people.js） ---------- */
+.topbtns .peoplebtn { display: inline-flex; align-items: center; gap: .35em; padding: .45em .8em .45em .7em; }
+.topbtns .peoplebtn svg { width: 1.35em; height: 1.35em; fill: #d9b8ff; }
+.topbtns .peoplebtn b { font-family: var(--font-latin); font-size: 1.08em; min-width: .8em; text-align: center; }
+.topbtns .peoplebtn.many { background: linear-gradient(180deg, #2f4f8a, #1b2c52); }
+.topbtns .peoplebtn.many svg { fill: #9fe2ff; }
+.topbtns .peoplebtn.bump { animation: ppbump .5s ease-out; }
+@keyframes ppbump { 0% { transform: scale(1); } 35% { transform: scale(1.22); box-shadow: 0 0 0 .2em #9fe2ff, 0 0 1em #9fe2ff; } 100% { transform: scale(1); } }
+.people-modal { z-index: 16; }
+.people-win { width: min(46em, 94vw); max-height: min(36em, 88vh); display: flex; flex-direction: column; gap: .7em; padding: 1em 1.1em 1.1em;
+  background: linear-gradient(180deg, #1c2a4a, #121c36); box-shadow: 0 0 0 .22em #c9a25a, 0 0 0 .4em #6b4a1e, 0 .6em 1.6em rgba(0, 0, 0, .5); border-radius: 1.1em; }
+.pp-head { display: flex; align-items: center; gap: .7em; }
+.pp-icon svg { width: 2em; height: 2em; fill: #b48cf0; display: block; }
+.pp-ttl { flex: 1; min-width: 0; }
+.pp-ttl h3 { margin: 0; font-size: 1.35em; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-place { font-size: .78em; opacity: .7; margin-top: .1em; }
+.pp-money { display: flex; align-items: center; gap: .4em; padding: .3em .8em .3em .35em; border-radius: 99em; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 .1em rgba(120, 170, 210, .45); }
+.pp-money i { width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: .85em; color: #7a4a00; background: radial-gradient(circle at 35% 30%, #fff2a8, #e8b23a 60%, #b07a12); }
+.pp-money b { font-family: var(--font-latin); font-size: 1.05em; color: #fff; }
+.pp-close { min-height: 44px; padding: .4em 1em; border: 0; border-radius: .8em; font-weight: 900; font-size: .95em; color: #fff; cursor: pointer; background: linear-gradient(180deg, #3a5aa8, #23386e); box-shadow: 0 .2em 0 #142246; }
+.pp-close:active { transform: translateY(.1em); box-shadow: 0 .1em 0 #142246; }
+.pp-list { display: flex; flex-direction: column; gap: .5em; min-height: 4em; padding-right: .2em; }
+.pp-row { display: flex; align-items: center; gap: .75em; padding: .55em .8em; border-radius: .8em; background: rgba(255, 255, 255, .07); }
+.pp-row.me { background: rgba(159, 226, 255, .1); box-shadow: inset 0 0 0 .08em rgba(159, 226, 255, .35); }
+.pp-face { width: 2.6em; height: 2.6em; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #fff3d8, #f0c98a); box-shadow: 0 0 0 .12em rgba(255, 255, 255, .5); }
+.pp-face svg { width: 100%; height: 100%; display: block; }
+.pp-main { flex: 1; min-width: 0; }
+.pp-name { font-weight: 900; font-size: 1.05em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-name small { font-size: .85em; margin-left: .15em; opacity: .9; }
+.pp-sub { display: flex; align-items: center; gap: .4em; font-size: .78em; opacity: .85; white-space: nowrap; overflow: hidden; }
+.pp-medal { width: .95em; height: .95em; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, #d9952a 65%, #8a5a12); box-shadow: 0 -.25em 0 -.1em #c13d4b; }
+.pp-mon { margin-left: .5em; opacity: .85; }
+.pp-right { display: flex; align-items: center; gap: .4em; flex: none; }
+.pp-chip { font-size: .8em; font-weight: 900; padding: .35em .75em; border-radius: .7em; white-space: nowrap; }
+.pp-chip.dex { color: #fff; background: linear-gradient(180deg, #3a5aa8, #23386e); box-shadow: 0 .15em 0 #142246; }
+.pp-chip.me { color: #142246; background: #9fe2ff; }
+.pp-chip.far { color: #f4ead2; background: rgba(0, 0, 0, .3); }
+.pp-note { font-size: .82em; text-align: center; opacity: .8; }
+.pp-note p { margin: .2em 0; }

@@ -4,7 +4,7 @@
 // しくみ（設定書「オンライン」の章のとおり）
 //   ・ログイン：プレイヤー名＋パスワード（account.js）。ログインの uid がプレイヤーの番号になる。ログインしていなければ使わない（ひとり用）
 //   ・Realtime Database（すぐ変わるデータ）
-//       rooms/town/{n}/players/{uid}   街の部屋（1部屋20人。いっぱいなら次の部屋）。位置は1秒に5回まで。接続が切れたら自動で消える
+//       rooms/{場所}/{n}/players/{uid} 街（town）と世界（world1〜world8）の部屋（1部屋20人。いっぱいなら次の部屋）。位置は1秒に5回まで。接続が切れたら自動で消える
 //       bus/{name}/ev/{id}             連絡の口の「できごと」（対戦の技・募集の申しこみなど）。送った人が20秒後に消す
 //       bus/{name}/st/{uid}            連絡の口の「いまの様子」（試合中の位置・部屋の知らせ・レイドの与えた量）。人ごとに上書き
 //   ・Firestore（あまり変わらないデータ）
@@ -47,30 +47,38 @@ export async function create(FB, mods = null) {
   const col = (...p) => FS.collection(fs, ...p);
   const docRef = (...p) => FS.doc(fs, ...p);
 
-  // ---------------------------------------------------------------- 街の部屋
+  // ---------------------------------------------------------------- 街と世界の部屋
+  // place：'town'・'world1'〜'world8'（ルールで決まった名前だけ書ける）。d は端末の印（同じ名前で2台から入ったのを見つける）
+  const DEV = Math.random().toString(36).slice(2, 10);
   class FireRoom {
-    constructor(self) {
+    constructor(place, self) {
+      this.place = /^(town|world[1-8])$/.test(place) ? place : 'town';
       this.self = { ...self, id: uid };
       this.peers = new Map(); this.handlers = []; this.offs = [];
       this.lastPub = 0; this.lastSent = null; this.left = false; this.me = null;
-      this.enter().catch(warn('town'));
+      this.error = null; this.dupT = 0;
+      this.enter().catch((e) => { this.error = String((e && (e.code || e.message)) || e); warn('room ' + this.place)(e); });
     }
+    get dup() { return Date.now() - this.dupT < 20000; }
     async enter() {
       let n = 1;
-      for (; n < 9; n++) {     // 20人より少ない部屋をさがす（「1番街」から順に）
-        const s = await RT.get(RT.ref(db, `rooms/town/${n}/players`));
+      for (; n < 9; n++) {     // 20人より少ない部屋をさがす（1番の部屋から順に）
+        const s = await RT.get(RT.ref(db, `rooms/${this.place}/${n}/players`));
         const all = s.val() || {};
         const cnt = Object.entries(all).filter(([k, p]) => k !== uid && p && now() - (p.t || 0) < 60000).length;
         if (cnt < ROOM_MAX) break;
       }
       if (this.left) return;
       this.n = n;
-      const me = RT.ref(db, `rooms/town/${n}/players/${uid}`);
+      const me = RT.ref(db, `rooms/${this.place}/${n}/players/${uid}`);
       await RT.onDisconnect(me).remove();
-      await RT.set(me, { i: J(this.self), x: 0, z: 30, y: 0, s: 0, t: RT.serverTimestamp() });
+      const st0 = this.lastSent || { x: 0, z: 30, yaw: 0 };
+      const row = { i: J(this.self), x: +st0.x || 0, z: +st0.z || 0, y: +st0.yaw || 0, s: 0, t: RT.serverTimestamp() };
+      // 端末の印 d は新しいルールで書ける。前のルールのままなら d なしで入る（街だけは前のルールでも動く）
+      try { await RT.set(me, { ...row, d: DEV }); } catch (e) { this.noD = true; await RT.set(me, row); }
       if (this.left) { RT.onDisconnect(me).cancel().catch(() => {}); RT.remove(me).catch(() => {}); return; }
       this.me = me;
-      const list = RT.ref(db, `rooms/town/${n}/players`);
+      const list = RT.ref(db, `rooms/${this.place}/${n}/players`);
       this.offs.push(
         RT.onChildAdded(list, (s) => this.upsert(s)),
         RT.onChildChanged(list, (s) => this.upsert(s)),
@@ -81,7 +89,11 @@ export async function create(FB, mods = null) {
     onPeer(fn) { this.handlers.push(fn); }
     emit(ev, p) { for (const f of this.handlers) { try { f(ev, p); } catch (e) { console.error(e); } } }
     upsert(s) {
-      if (s.key === uid) return;
+      if (s.key === uid) {      // 自分の行がほかの端末の印で書きかわった＝同じ名前で、ほかの端末からも入っている
+        const v = s.val();
+        if (v && v.d && v.d !== DEV) this.dupT = Date.now();
+        return;
+      }
       const v = s.val();
       if (!v || now() - (v.t || 0) > 60000) return;     // 古い（接続が切れたまま残った）人は出さない
       const st = { x: +v.x || 0, z: +v.z || 0, yaw: +v.y || 0, spd: +v.s || 0 };
@@ -104,13 +116,16 @@ export async function create(FB, mods = null) {
     }
     /** 自分の位置を知らせる（1秒に5回まで・動いていないときは3秒に1回） */
     publish(st) {
-      if (!this.me || !st) return;
+      if (!st) return;
+      if (!this.me) { this.lastSent = { x: st.x, z: st.z, yaw: st.yaw }; return; }   // 部屋に入るときの最初の位置にする
       const t = performance.now();
       if (t - this.lastPub < 200) return;
       const L = this.lastSent;
       if (L && Math.abs(L.x - st.x) < 0.05 && Math.abs(L.z - st.z) < 0.05 && Math.abs(L.yaw - st.yaw) < 0.05 && t - this.lastPub < 3000) return;
       this.lastPub = t; this.lastSent = { x: st.x, z: st.z, yaw: st.yaw };
-      RT.update(this.me, { x: +st.x || 0, z: +st.z || 0, y: +st.yaw || 0, s: +st.spd || 0, t: RT.serverTimestamp() }).catch(() => {});
+      const up = { x: +st.x || 0, z: +st.z || 0, y: +st.yaw || 0, s: +st.spd || 0, t: RT.serverTimestamp() };
+      if (!this.noD) up.d = DEV;
+      RT.update(this.me, up).catch(() => {});
     }
     setInfo(info) { this.self = { ...this.self, ...info }; if (this.me) RT.update(this.me, { i: J(this.self) }).catch(() => {}); }
     leave() {
@@ -375,7 +390,8 @@ export async function create(FB, mods = null) {
     sid: uid,
     useAI: true,                  // 人が少なくても街がさびしくないように、旅の魔獣使い（AI）も歩く
     now,
-    joinTown(self) { return new FireRoom(self); },
+    joinRoom(place, self) { return new FireRoom(place, self); },
+    joinTown(self) { return new FireRoom('town', self); },
     tradeDesk,
     notices,
     pvp: { bus: (name) => bus('pvp.' + name) },
