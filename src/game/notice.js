@@ -2,10 +2,10 @@
 //   ・全体のお知らせ（global）と、同じ街の部屋だけのお知らせ（room）がある
 //   ・画面の上に3秒の帯で出る。戦いの最中は出さずに、終わってから出す
 //   ・メニューの「みんな」→「お知らせ」に最近の100件が残る。種類ごとに帯を出さない設定ができる
-//   ・ひとり用（LocalNet）では、街のAIの魔獣使いのお知らせがときどき届く。Firebase のときは net から届く
+//   ・ほかの人のお知らせは、本物のプレイヤーのもの（Firebase の net）だけ。版7.4 で AI の魔獣使いのお知らせはやめた
 import { DB } from './data.js';
-import { S, bossBeaten } from './state.js';
-import { aiPerson } from './online.js';
+import { S } from './state.js';
+import { AI_NAMES } from './online.js';
 import { net } from '../net/net.js';
 
 export const NOTICE_TYPES = {
@@ -27,7 +27,6 @@ const KEEP = 100;
 let queue = [];
 let shown = null;
 let ticking = false;
-let aiT = 70;           // 次のAIのお知らせまでの秒数
 let listeners = new Set();
 let remoteOff = null;
 
@@ -36,7 +35,7 @@ function receive(n, banner = true) {
   if (!S) return;
   n.t ||= Date.now();
   const L = S.online.notices;
-  L.unshift({ t: n.t, type: n.type, text: n.text, who: n.who || '', self: !!n.self });
+  L.unshift({ t: n.t, type: n.type, text: n.text, who: n.who || '', self: !!n.self, ...(n.remote ? { remote: true } : {}) });
   if (L.length > KEEP) L.length = KEEP;
   if (banner && !S.online.noticeOff[n.type]) queue.push(n);
   for (const f of listeners) try { f(n); } catch (_) { /* */ }
@@ -86,30 +85,14 @@ export function noticeTotsu(mon, before, after) {
 /** 合体ではじめての種類を生んだとき */
 export function noticeFusion(to) { notify('fusion', `${S.player.name}さんが合体で「${spName(to)}」をはじめて生み出した！`); }
 
-// ---------------------------------------------------------------- AIの魔獣使いのお知らせ（ひとり用）
-/** いま行ける世界（ネタばれしないように、行ったことのある世界の魔獣だけ） */
-function reachWorld() { let w = 1; for (let n = 1; n <= 8; n++) if (bossBeaten(n)) w = Math.min(8, n + 1); return w; }
-function pickSp(r, filt) {
-  const ids = Object.keys(DB.species).filter((id) => { const s = DB.species[id]; return (s.world || 1) <= reachWorld() && filt(s); });
-  return ids.length ? ids[Math.floor(r() * ids.length)] : null;
-}
-export function aiNotice(seed = (Math.random() * 1e9) | 0) {
-  const P = aiPerson(seed);
-  const r = P.r;
-  const nm = P.name;
-  const roll = r();
-  let type, text;
-  if (roll < 0.34) { const id = pickSp(r, (s) => s.kind !== 'boss' && s.kind !== 'gacha'); if (!id) return null; type = 'shiny'; text = `${nm}さんが${r() < 0.8 ? '色ちがい' : '突然変異'}の${spName(id)}を捕まえた！`; }
-  else if (roll < 0.5) { const id = pickSp(r, (s) => s.kind === 'boss' && (s.world || 1) < reachWorld()); if (!id) return null; type = 'boss'; text = `${nm}さんがボスの${spName(id)}を仲間にした！`; }
-  else if (roll < 0.66) { const id = pickSp(r, (s) => s.kind !== 'gacha'); if (!id) return null; type = 'totsu'; text = `${nm}さんの${spName(id)}が${r() < 0.85 ? 100 : 500}凸になった！`; }
-  else if (roll < 0.76) { const id = pickSp(r, (s) => s.kind !== 'boss' && s.kind !== 'gacha'); if (!id) return null; type = 'rare'; text = `${nm}さんの${spName(id)}は、めずらしい技を持っている！`; }
-  else if (roll < 0.84) { type = 'gacha'; text = r() < 0.9 ? `${nm}さんがガチャで虹のカプセルを引いた！` : `${nm}さんがガチャで伝説のキングドラゴンを引いた！`; }
-  else if (roll < 0.92 && bossBeaten(8)) { type = 'raid'; text = `${nm}さんたちのレイドが始まった！ 災害級の魔獣に20人で挑んでいる`; }
-  else {
-    const id = pickSp(r, (s) => s.kind !== 'boss' && s.kind !== 'gacha'); if (!id) return null;
-    if (r() < 0.8) { type = 'totsu'; text = `${nm}さんの${spName(id)}が100凸になった！`; } else { type = 'totsu1000'; text = `${nm}さんの${spName(id)}が1000凸になった！`; }
-  }
-  return { type, text, who: nm, self: false };
+// ---------------------------------------------------------------- 前の AI のお知らせを一覧から消す（版7.4・1回だけ）
+/** 前の版で届いた AI の魔獣使いのお知らせ（自分のでもネットのでもなく、名前が AI の名前の表にある）を消す */
+function dropAiNotices() {
+  if (!S || !S.online || S.online.noAiNotices) return;
+  S.online.noAiNotices = true;
+  const L = S.online.notices || [];
+  const keep = L.filter((n) => n.self || n.remote || !AI_NAMES.includes(n.who));
+  if (keep.length !== L.length) S.online.notices = keep;
 }
 
 // ---------------------------------------------------------------- 帯を出す順番（戦いの最中は待つ）
@@ -141,11 +124,7 @@ async function tick() {
       } else R.submitScores?.();
     }).catch((e) => console.warn(e));
   }
-  // AIのお知らせ（ひとり用のとき・遊んでいるときだけ）
-  if (playing && (!net.api || net.api.useAI)) {
-    aiT -= 1;
-    if (aiT <= 0) { aiT = 80 + Math.random() * 160; const n = aiNotice(); if (n) receive(n); }
-  }
+  dropAiNotices();
   if (shown || !queue.length || !canShow()) return;
   const n = queue.shift();
   if (Date.now() - n.t > 10 * 60e3) return;      // 古すぎるものは帯に出さない（一覧には残っている）
@@ -165,5 +144,5 @@ export function startNotices() {
 export function bindRemoteNotices(api) {
   if (remoteOff) { remoteOff(); remoteOff = null; }
   if (!api || !api.notices) return;
-  remoteOff = api.notices.on((n) => { if (n && n.text && n.uid !== api.uid) receive({ type: n.type, text: n.text, who: n.who, self: false, t: n.t }); });
+  remoteOff = api.notices.on((n) => { if (n && n.text && n.uid !== api.uid) receive({ type: n.type, text: n.text, who: n.who, self: false, t: n.t, remote: true }); });
 }

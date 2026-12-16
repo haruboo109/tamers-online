@@ -126,6 +126,9 @@ const ERUPT = { top: C('#3a0e0e'), hor: C('#f06a2a'), fog: C('#a8402a'), sky: C(
 const DOOM = { top: C('#06020a'), hor: C('#2a0e3c'), fog: C('#140820'), sky: C('#3a2050') };
 const SANDC = C('#c8a070'), SNOWC = C('#dfe8f2');
 
+/** 調整：nightLift＝夜の明るさの上乗せ（0 で前と同じ暗さ・1 がいま） */
+export const SKYTUNE = { nightLift: 1 };
+
 export function periodOf(hour) {
   if (hour >= 5 && hour < 9) return 'morning';
   if (hour >= 9 && hour < 16) return 'day';
@@ -326,6 +329,13 @@ export class Sky {
     }
     si *= (1 - rain * 0.55 - fog * 0.35) * 0.8;    // 明るすぎて色が白くとばないように
     hi *= (1 - rain * 0.12) * 0.86;
+    // 夜を少し明るく（版7.4）：月明かりと空の光を強め、地面の照り返しを空の色に寄せ、空と霧も少し明るく。地底洞は灯りの輪で遊ぶので変えない
+    const nl = this.cave ? 0 : this.nightness(hr) * SKYTUNE.nightLift;
+    if (nl > 0.001) {
+      si *= 1 + 0.6 * nl; hi *= 1 + 0.55 * nl;
+      gndC.lerp(skyC, 0.4 * nl); skyC.multiplyScalar(1 + 0.2 * nl);
+      top.multiplyScalar(1 + 0.25 * nl); hor.multiplyScalar(1 + 0.35 * nl); fogC.multiplyScalar(1 + 0.45 * nl);
+    }
     // 終焉の闇（魔竜王の第3段階）：空も霧も黒紫に沈み、光が弱くなる
     this.doom += (this.doomTarget - this.doom) * (instant ? 1 : Math.min(1, dt * 0.8));
     if (this.doom > 0.001) {

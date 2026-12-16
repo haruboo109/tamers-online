@@ -1,7 +1,7 @@
 // ほかのプレイヤーを場面に出す（街と8つの世界）。
 //  ・部屋は net の joinRoom(場所, 自分)。場所は 'town'・'world1'〜'world8'。1部屋20人（いっぱいなら次の部屋）。
 //  ・オンライン（ログイン中）はほかの端末の人、ひとり用は同じ端末のとなりのタブの人が見える。
-//  ・TownCrowd（ai_tamer.js）はこれを広げて、街に AI の魔獣使いも歩かせる。AI は一覧（members）には入れない。
+//  ・街は TownCrowd（ai_tamer.js。中身はこれと同じ。版7.4 で街を歩く AI はやめた）。
 //  ・人数のボタンと一覧の画面は src/ui/people.js（WorldScene の openPeople）。
 import { HumanActor, MonsterActor } from './actors.js';
 import { createMonster } from './monster.js';

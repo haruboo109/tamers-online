@@ -173,7 +173,7 @@ export class AbyssScene extends FieldScene {
       '紫の空に、大きな月がかかっている。足もとの大地は、底の見えない谷で引き裂かれていた。',
       'ここは世界8「ネザリアの魔界」。はるか昔、魔竜王が封じられた地。谷の向こうへは、鎖の吊り橋で渡れる。',
       '黒い霧のたまりに入ると「穢れ」がたまり、魔獣たちの体力がけずられていく。浄火台にふれるか、右の「浄火」ボタンで清めよう。',
-      `魔竜王の玉座へは、嘆きの尖塔の西の「鎖の大橋」から。世界8の魔獣を${this.W.doorSpecies || 5}種類捕まえて、3つの「鎖の封印」を解こう。封印の鍵は、番人の魔獣が持っている。`,
+      `魔竜王の玉座へは、嘆きの尖塔の西の「鎖の大橋」から。世界8の魔獣を${this.W.doorSpecies || 5}種類倒して、3つの「鎖の封印」を解こう。封印の鍵は、番人の魔獣が持っている。`,
     ]);
     this.nextGoal();
     refreshQuest(this);
@@ -595,7 +595,7 @@ export class AbyssScene extends FieldScene {
 
   // ---------------------------------------------------------------- 鎖の封印・番人・門
   sealsN() { return (S.flags.w8seals || []).filter(Boolean).length; }
-  w8Caught() { return worldSpecies(8).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length; }
+  w8Caught() { return this.beatenIn(8); }   // 倒した種類（捕まえた種もふくむ）
   doorReady() { return this.w8Caught() >= (this.W.doorSpecies || 5) && this.sealsN() >= 3; }
   refreshSeals() {
     const F = S.flags;
@@ -711,7 +711,7 @@ export class AbyssScene extends FieldScene {
     if (S.flags.w8door) return;
     if (this.doorReady()) { this.openDoor(); return; }
     if (byTalk) this.hud.talk(['黒い扉が、鎖の大橋をふさいでいる。門の上の3つの錠前は、どれも冷たく沈黙している。',
-      `「${KANJI_NUM[this.W.doorSpecies || 5]}の魔の魂と、三つの封印を解きし者に、玉座の門は開かれん」……捕まえた世界8の魔獣 ${this.w8Caught()}/${this.W.doorSpecies || 5}、解いた封印 ${this.sealsN()}/3`]);
+      `「${KANJI_NUM[this.W.doorSpecies || 5]}の魔の魂と、三つの封印を解きし者に、玉座の門は開かれん」……倒した世界8の魔獣 ${this.w8Caught()}/${this.W.doorSpecies || 5}、解いた封印 ${this.sealsN()}/3`]);
   }
   async openDoor() {
     if (S.flags.w8door || this.opening) return;
@@ -1595,10 +1595,14 @@ export class AbyssScene extends FieldScene {
       save();
       setTimeout(() => this.hud.hint('ネザリアの魔界の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>浄火ランタン</b>を5つもらった（称号「魔界を歩む者」）', 6), 3200);
     }
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
     const need = this.W.doorSpecies || 5;
     if (this.w8Caught() >= need && !S.flags.hints.w8gate) {
       S.flags.hints.w8gate = true;
-      setTimeout(() => { this.hud.hint(this.sealsN() >= 3 ? `${need}種類そろった！ <b>鎖の大橋の門</b>が開くはず…` : `世界8の魔獣が${need}種類そろった！ あとは<b>鎖の封印</b>（${this.sealsN()}/3）`, 5); this.nextGoal(); }, 2500);
+      setTimeout(() => { this.hud.hint(this.sealsN() >= 3 ? `${need}種類そろった！ <b>鎖の大橋の門</b>が開くはず…` : `世界8の魔獣を${need}種類倒した！ あとは<b>鎖の封印</b>（${this.sealsN()}/3）`, 5); this.nextGoal(); }, 2500);
     }
   }
 

@@ -190,7 +190,7 @@ export class SeaScene extends FieldScene {
       'まぶしいエメラルドの海と、白い砂の島々。波の音と、遠くで鳴くウミネコの声。',
       'ここは世界5「マーレの群島」。海の底の大聖堂に、潮の女王と呼ばれる海竜が眠っているという。',
       'この海は「潮の満ち引き」で姿を変える。右上の潮時計が「干潮」のときだけ、潮だまりの磯と石の道が現れる。',
-      `大聖堂の扉を開けるには、世界5の魔獣を${this.W.doorSpecies || 5}種類捕まえて、干潮のときに「潮の鐘」を3つ鳴らすこと。`,
+      `大聖堂の扉を開けるには、世界5の魔獣を${this.W.doorSpecies || 5}種類倒して、干潮のときに「潮の鐘」を3つ鳴らすこと。`,
       '深い所は泳いで進めるけれど、泳いでいるあいだは戦えない。足のつく浅瀬で魔獣をさがそう。',
     ]);
     const i = S.flags.w5bells.findIndex((b) => !b);
@@ -441,7 +441,7 @@ export class SeaScene extends FieldScene {
 
   // ---------------------------------------------------------------- 潮の鐘・足場・大聖堂の扉
   bellsN() { return (S.flags.w5bells || []).filter(Boolean).length; }
-  w5Caught() { return worldSpecies(5).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length; }
+  w5Caught() { return this.beatenIn(5); }   // 倒した種類（捕まえた種もふくむ）
   doorReady() { return this.w5Caught() >= (this.W.doorSpecies || 5) && this.bellsN() >= 3; }
   refreshBells() {
     this.bellGlows.forEach((g, i) => { if (g) g.visible = !!S.flags.w5bells[i]; });
@@ -493,7 +493,7 @@ export class SeaScene extends FieldScene {
     if (S.flags.w5door) return;
     if (this.doorReady()) { this.openDoor(); return; }
     if (byTalk) this.hud.talk(['青白い珊瑚石でできた大きな扉。三つの丸いくぼみが、鐘の音を待つように口を開けている。',
-      `「${KANJI_NUM[this.W.doorSpecies || 5]}の海の魂と、三つの潮の鐘をそろえし者に、深淵の扉は開かれん」……捕まえた世界5の魔獣 ${this.w5Caught()}/${this.W.doorSpecies || 5}、鳴らした潮の鐘 ${this.bellsN()}/3`]);
+      `「${KANJI_NUM[this.W.doorSpecies || 5]}の海の魂と、三つの潮の鐘をそろえし者に、深淵の扉は開かれん」……倒した世界5の魔獣 ${this.w5Caught()}/${this.W.doorSpecies || 5}、鳴らした潮の鐘 ${this.bellsN()}/3`]);
   }
   async openDoor() {
     if (S.flags.w5door || this.opening) return;
@@ -923,10 +923,14 @@ export class SeaScene extends FieldScene {
       save();
       setTimeout(() => this.hud.hint('マーレの群島の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>潮騒ランタン</b>を5つもらった（称号「群島の友」）', 6), 3200);
     }
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
     const need = this.W.doorSpecies || 5;
     if (this.w5Caught() >= need && !S.flags.hints.w5gate) {
       S.flags.hints.w5gate = true;
-      setTimeout(() => this.hud.hint(this.bellsN() >= 3 ? `${need}種類そろった！ <b>深淵の大聖堂の扉</b>が開くはず…` : `世界5の魔獣が${need}種類そろった！ あとは<b>潮の鐘</b>（${this.bellsN()}/3）`, 5), 2500);
+      setTimeout(() => this.hud.hint(this.bellsN() >= 3 ? `${need}種類そろった！ <b>深淵の大聖堂の扉</b>が開くはず…` : `世界5の魔獣を${need}種類倒した！ あとは<b>潮の鐘</b>（${this.bellsN()}/3）`, 5), 2500);
     }
   }
 

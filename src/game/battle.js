@@ -10,7 +10,7 @@ import { DB, roleOf } from './data.js';
 import { calcStats, elementMult, expYield, moneyYield, hitDamage, tankCut, attackDamage, healAmount, contribScore } from './balance.js';
 import { curHp, monName, addExp } from './monster.js';
 import { S, partyMons, addMoney, addItem, save, totalLanterns } from './state.js';
-import { DodgeField, patternForSkill, PATTERNS } from './patterns.js';
+import { DodgeField, patternForSkill, patternFamily, PATTERNS } from './patterns.js';
 import { rollDrops } from './drops.js';
 import { DuelView } from '../ui/duel.js';
 import { bigWord } from '../ui/hud.js';
@@ -173,17 +173,20 @@ export class Battle {
     const P = this.phase;
     if (!this.over && !(busy || this.paused)) {
       P.t += dt;
-      switch (P.name) {
-        case 'intro': if (P.t > 1.25) this.beginEnemyTurn(); break;
-        case 'skip': if (P.t > 1.3) this.beginPlayerTurn(); break;
-        case 'announce': if (P.t > 0.95) this.beginDodge(); break;
-        case 'dodge': this.tickDodge(dt, mv); break;
-        case 'player':
-          if (input.pressed('attack') || input.pressed('interact')) this.attack();
-          break;
-        case 'attack': this.tickAttack(dt); break;
-        case 'lose': if (P.t > 1.3) this.end('lose'); break;
-      }
+      try {
+        switch (P.name) {
+          case 'intro': if (P.t > 1.25) this.beginEnemyTurn(); break;
+          case 'skip': if (P.t > 1.3) this.beginPlayerTurn(); break;
+          case 'announce': if (P.t > 0.95) this.beginDodge(); break;
+          case 'dodge': this.tickDodge(dt, mv); break;
+          case 'player':
+            if (input.pressed('attack') || input.pressed('interact')) this.attack();
+            break;
+          case 'attack': this.tickAttack(dt); break;
+          case 'lose': if (P.t > 1.3) this.end('lose'); break;
+        }
+        if (this.phase !== P) this._errN = 0;
+      } catch (e) { this.recover(P, e); }
     }
     const dodging = this.phase.name === 'dodge';
     this.view.drawBox(dodging ? this.field : null, { hideSoul: this.soulHidden });
@@ -193,6 +196,21 @@ export class Battle {
     if (dodging && this.field) for (const k in ST_NAME) if (this.field.eff[k] > 0 && !(k === 'slow' && this.slowBase > 0)) chips.push(ST_NAME[k]);
     if (this.dots.length) chips.push(['やけど', '#ff7a3a']);
     this.view.setChips(chips);
+  }
+
+  /** 版7.4：戦いの進み（相手の番・よける・こうげき）でエラーが続いても止まらないように、次の番へ進める */
+  recover(P, e) {
+    this._errN = (this._errN || 0) + 1;
+    if (this._errN <= 3) console.error('[battle] ' + P.name, e);
+    if (this._errN < 12 || this.over) return;
+    this._errN = 0;
+    const f = this.cur;
+    try {
+      if (P.name === 'announce') { this.spec = { kind: 'aimed', el: f?.sp?.element || 'none', pw: 1, diff: { spd: 1, cnt: 1 }, name: '' }; this.beginDodge(); }
+      else if (P.name === 'dodge' || P.name === 'skip') { this.dots = []; this.beginPlayerTurn(); }
+      else if (P.name === 'intro' || P.name === 'attack') { if (f && f.alive && f.hp > 0) this.beginEnemyTurn(); else if (f && f.alive) this.foeDown(f); else this.next(); }
+      else if (P.name === 'lose') this.end('lose');
+    } catch (e2) { console.error('[battle] recover', e2); this.beginPlayerTurn(); }
   }
 
   // ---------------------------------------------------------------- 相手の番
@@ -235,6 +253,8 @@ export class Battle {
   }
   makeSpec(f, sk) {
     let kind = patternForSkill(sk);
+    // 版7.4：同じ技でも、ときどき なかまの別の形で来る（攻撃の形がいつも同じにならないように）
+    if (!this.tutorial && chance(0.35)) { const fam = patternFamily(sk); if (fam.length > 1) kind = pick(fam); }
     const el = sk.element && sk.element !== 'none' ? sk.element : (f.sp.element || 'none');
     const pw = clamp(Math.sqrt((sk.power || (sk.kind === 'buff' || sk.kind === 'guard' || sk.kind === 'heal' ? 40 : 50)) / 55), 0.75, DB.bal.duel.pwMax || 1.45);
     // ボスの後半（体力 duel.diff.comboAt 以下）・闘技王の切り札・世界4からの野生（ときどき。世界8で半分）：ちがう形をもう1つ重ねる
@@ -258,7 +278,10 @@ export class Battle {
     if (f.slowTurns > 0) { spd *= 0.72; cnt *= 0.75; }
     if (this.tutorial) { spd = 0.7; cnt = 0.5; }
     if (this.w.duelDiff) { const d = this.w.duelDiff(f) || {}; spd *= d.spd || 1; cnt *= d.cnt || 1; }
-    return { spd, cnt };
+    // 数がおかしくても攻撃が出なくならないように（版7.4）
+    if (!Number.isFinite(spd)) spd = 1;
+    if (!Number.isFinite(cnt)) cnt = 1;
+    return { spd: clamp(spd, 0.5, 2.2), cnt: clamp(cnt, 0.4, 2.6) };
   }
   beginDodge() {
     const D = DB.bal.duel;
@@ -417,6 +440,7 @@ export class Battle {
     this.view.setEnemyHp(0, f.maxHp);
     if (this.kind !== 'pvp') this.grantExp(f);
     if (f.isBoss) this.bossDefeated = f;
+    else if (this.kind === 'wild' && this.w.onFoeDefeated) { try { this.w.onFoeDefeated(f, this); } catch (e) { console.warn(e); } }
     this.view.setTurn('wait');
     this.view.setMsg(`${f.title ? f.title + ' ' : ''}${f.sp.name}を たおした！`, 'win');
     audio.sfx('cry', { pitch: f.sp.cry * 0.8 });

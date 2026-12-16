@@ -388,7 +388,7 @@ export async function create(FB, mods = null) {
     get connected() { return connected; },
     uid,
     sid: uid,
-    useAI: true,                  // 人が少なくても街がさびしくないように、旅の魔獣使い（AI）も歩く
+    useAI: false,                 // 版7.4：街の AI の魔獣使い・AI のお知らせはやめた（いまはどこからも使わない）
     now,
     joinRoom(place, self) { return new FireRoom(place, self); },
     joinTown(self) { return new FireRoom('town', self); },

@@ -133,7 +133,7 @@ export class DesertScene extends FieldScene {
     await this.hud.talk([
       '照りつける日ざしと、どこまでも続く金色の砂。足もとの砂が、風でさらさらと流れていく。',
       'ここは世界3「サブラの砂海」。北西の王墓の奥に、黄金のさそりが眠っているという。',
-      `王墓の扉を開けるには、世界3の魔獣を${this.W.doorSpecies || 5}種類捕まえて、太陽の石版を3つ集めること。`,
+      `王墓の扉を開けるには、世界3の魔獣を${this.W.doorSpecies || 5}種類倒して、太陽の石版を3つ集めること。`,
       '港に探検家がいるみたいだ。砂漠の歩き方を聞いてみよう。',
     ]);
     const z = this.pts.zahar;
@@ -301,7 +301,7 @@ export class DesertScene extends FieldScene {
   }
 
   // ---------------------------------------------------------------- 太陽の石版と王墓の扉
-  w3Caught() { return worldSpecies(3).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length; }
+  w3Caught() { return this.beatenIn(3); }   // 倒した種類（捕まえた種もふくむ）
   tabletsN() { return (S.flags.w3tablets || []).filter(Boolean).length; }
   doorReady() { return this.w3Caught() >= (this.W.doorSpecies || 5) && this.tabletsN() >= 3; }
   takeTablet(i) {
@@ -325,7 +325,7 @@ export class DesertScene extends FieldScene {
     if (S.flags.w3door) return;
     if (this.doorReady()) { this.openDoor(); return; }
     if (byTalk) this.hud.talk(['太陽の模様を刻んだ、砂岩の大きな扉。三つの丸いくぼみが、光を待つように口を開けている。',
-      `「${KANJI_NUM[this.W.doorSpecies || 5]}の砂の魂と、三つの太陽をそろえし者に、王の眠りの扉は開かれん」……捕まえた世界3の魔獣 ${this.w3Caught()}/${this.W.doorSpecies || 5}、太陽の石版 ${this.tabletsN()}/3`]);
+      `「${KANJI_NUM[this.W.doorSpecies || 5]}の砂の魂と、三つの太陽をそろえし者に、王の眠りの扉は開かれん」……倒した世界3の魔獣 ${this.w3Caught()}/${this.W.doorSpecies || 5}、太陽の石版 ${this.tabletsN()}/3`]);
   }
   async openDoor() {
     if (S.flags.w3door || this.opening) return;
@@ -718,10 +718,14 @@ export class DesertScene extends FieldScene {
       save();
       setTimeout(() => this.hud.hint('サブラの砂海の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>蜃気楼ランタン</b>を5つもらった（称号「砂海の旅人」）', 6), 3200);
     }
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
     const need = this.W.doorSpecies || 5;
     if (this.w3Caught() >= need && !S.flags.hints.w3gate) {
       S.flags.hints.w3gate = true;
-      setTimeout(() => this.hud.hint(this.tabletsN() >= 3 ? `${need}種類そろった！ <b>王墓の扉</b>が開くはず…` : `世界3の魔獣が${need}種類そろった！ あとは<b>太陽の石版</b>（${this.tabletsN()}/3）`, 5), 2500);
+      setTimeout(() => this.hud.hint(this.tabletsN() >= 3 ? `${need}種類そろった！ <b>王墓の扉</b>が開くはず…` : `世界3の魔獣を${need}種類倒した！ あとは<b>太陽の石版</b>（${this.tabletsN()}/3）`, 5), 2500);
     }
   }
 

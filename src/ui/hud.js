@@ -363,7 +363,8 @@ export class HUD {
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', stopFast);
     document.getElementById('ui').appendChild(box);
-    this._talking = true;
+    // 版7.4：会話が重なっても、ぜんぶ閉じるまで「会話中」（前は先に閉じた会話が false にしていた）
+    this._talking = (this._talking || 0) + 1;
     const prevMode = this.mode;
     input.clearEdges();
     try {
@@ -399,7 +400,9 @@ export class HUD {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', stopFast);
       box.remove();
-      this._talking = false;
+      this._talking = Math.max(0, (this._talking || 0) - 1);
+      // 画面に会話の箱がひとつも残っていなければ、数のずれがあっても「会話中」をやめる（戦いが止まったままにならないように）
+      if (this._talking && !document.querySelector('#ui > .talk')) this._talking = 0;
       if (this.mode !== prevMode) this.setMode(this.mode);
     }
     return null;
@@ -438,14 +441,14 @@ export class HUD {
       box.appendChild(row);
     });
   }
-  get talking() { return !!this._talking; }
+  get talking() { return this._talking > 0; }
 
   destroy() {
     this.root.remove(); clearTimeout(this._ht); clearTimeout(this._tt);
     // 画面を切り替えたら、出しっぱなしの会話や札も片づける
     for (const sel of ['.talk', '.idcard', '.starter', '.capture', '.grade', '.bigword', '.banner', '.flashv']) document.querySelectorAll(sel).forEach((e) => e.remove());
     document.body.classList.remove('letterbox');
-    this._talking = false;
+    this._talking = 0;
     this.dead = true;
   }
 }

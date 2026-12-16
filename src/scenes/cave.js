@@ -168,7 +168,7 @@ export class CaveScene extends FieldScene {
       'ここは世界6「ジオードの地底洞」。空のない、光の届かない地底の世界だ。',
       '暗闇の中では、ランタンの灯りの輪の中しかよく見えない。右の「灯り」ボタンで、灯りを消すこともできる。',
       '灯りに寄ってくる魔獣、灯りをきらう魔獣、灯りで正体がばれる魔獣がいるらしい。',
-      `鉱脈の心臓への扉を開くには、世界6の魔獣を${this.W.doorSpecies || 5}種類捕まえて、3つの「結晶の灯り台」に結晶を入れてともすこと。`,
+      `鉱脈の心臓への扉を開くには、世界6の魔獣を${this.W.doorSpecies || 5}種類倒して、3つの「結晶の灯り台」に結晶を入れてともすこと。`,
     ]);
     this.nextGoal();
     refreshQuest(this);
@@ -365,7 +365,7 @@ export class CaveScene extends FieldScene {
 
   // ---------------------------------------------------------------- 灯り台・結晶・鉱脈・光苔
   towersN() { return (S.flags.w6towers || []).filter(Boolean).length; }
-  w6Caught() { return worldSpecies(6).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length; }
+  w6Caught() { return this.beatenIn(6); }   // 倒した種類（捕まえた種もふくむ）
   doorReady() { return this.w6Caught() >= (this.W.doorSpecies || 5) && this.towersN() >= 3; }
   refreshTowers() {
     this.towerGlows.forEach((g, i) => { if (g) g.visible = !!S.flags.w6towers[i]; });
@@ -489,7 +489,7 @@ export class CaveScene extends FieldScene {
     if (S.flags.w6door) return;
     if (this.doorReady()) { this.openDoor(); return; }
     if (byTalk) this.hud.talk(['紫水晶と琥珀の筋が走る、大きな岩の扉。三つのくぼみが、灯りを待つように暗く口を開けている。',
-      `「${KANJI_NUM[this.W.doorSpecies || 5]}の地の魂と、三つの灯りをともせし者に、心臓の扉は開かれん」……捕まえた世界6の魔獣 ${this.w6Caught()}/${this.W.doorSpecies || 5}、ともした灯り台 ${this.towersN()}/3`]);
+      `「${KANJI_NUM[this.W.doorSpecies || 5]}の地の魂と、三つの灯りをともせし者に、心臓の扉は開かれん」……倒した世界6の魔獣 ${this.w6Caught()}/${this.W.doorSpecies || 5}、ともした灯り台 ${this.towersN()}/3`]);
   }
   async openDoor() {
     if (S.flags.w6door || this.opening) return;
@@ -1041,10 +1041,14 @@ export class CaveScene extends FieldScene {
       save();
       setTimeout(() => this.hud.hint('ジオードの地底洞の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>晶光ランタン</b>を5つもらった（称号「灯りを継ぐ者」）', 6), 3200);
     }
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
     const need = this.W.doorSpecies || 5;
     if (this.w6Caught() >= need && !S.flags.hints.w6gate) {
       S.flags.hints.w6gate = true;
-      setTimeout(() => { this.hud.hint(this.towersN() >= 3 ? `${need}種類そろった！ <b>鉱脈の心臓の扉</b>が開くはず…` : `世界6の魔獣が${need}種類そろった！ あとは<b>結晶の灯り台</b>（${this.towersN()}/3）`, 5); this.nextGoal(); }, 2500);
+      setTimeout(() => { this.hud.hint(this.towersN() >= 3 ? `${need}種類そろった！ <b>鉱脈の心臓の扉</b>が開くはず…` : `世界6の魔獣を${need}種類倒した！ あとは<b>結晶の灯り台</b>（${this.towersN()}/3）`, 5); this.nextGoal(); }, 2500);
     }
   }
 

@@ -961,7 +961,11 @@ table.chg td.up { font-weight: 900; color: #1e6a3a; }
 .pspin { width: 2.2em; height: 2.2em; border-radius: 50%; border: .3em solid rgba(201, 146, 30, .25); border-top-color: #c9921e; animation: pspin 0.9s linear infinite; }
 @keyframes pspin { to { transform: rotate(360deg); } }
 .pcode { font-size: 1.2em; font-weight: 900; letter-spacing: .25em; width: 7.5em; text-align: center; text-transform: uppercase; padding: .35em .4em; border-radius: .6em; border: .12em solid #c9a25a; background: #fffaf0; color: #5a3a14; }
-.pbigcode { font-family: var(--font-title); font-size: 2.4em; letter-spacing: .25em; color: #c13d4b; background: #fff; border-radius: .4em; padding: .1em .5em; box-shadow: 0 0 0 .1em #c9a25a; user-select: all; }
+.pbigcode { font-family: var(--font-title); font-size: 2.4em; letter-spacing: .25em; color: #c13d4b; background: #fff; border-radius: .4em; padding: .1em .5em; box-shadow: 0 0 0 .1em #c9a25a; user-select: all; max-width: 100%; overflow-wrap: anywhere; }
+/* 版7.4：合言葉は自分で決められる（4〜12文字・日本語も） */
+.pcode.pass { width: 10.5em; letter-spacing: .1em; font-size: 1.1em; }
+.pcode.pass::placeholder { letter-spacing: 0; font-weight: 700; color: #b49a72; }
+.pwait > .mhead { margin: .3em 0 0; }
 .pvs { display: flex; align-items: center; gap: .8em; padding: .5em 0; }
 .pvs .pside { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .2em; }
 .pvs .pname { font-weight: 900; font-size: 1.1em; color: #5a3a14; }
@@ -1034,7 +1038,7 @@ body.in-duel .floats { display: none; }
 .duel .d-boxw { position: absolute; left: 50%; top: 37%; transform: translateX(-50%); width: min(50vw, 60vh); aspect-ratio: 2 / 1; border: 4px solid #cfcfcf; border-radius: 3px; box-shadow: 0 0 0 2px #000; transition: border-color .2s, box-shadow .2s; }
 .duel.t-enemy .d-boxw { border-color: #fff; box-shadow: 0 0 0 2px #000, 0 0 1.2em rgba(255, 255, 255, .35); }
 .duel.t-player .d-boxw { border-color: #6a6a6a; }
-.duel .d-boxw.d-hit { animation: dshake .3s; border-color: #ff6a5a; }
+.duel .d-boxw.d-hit { border-color: #ff6a5a; }   /* 版7.4：枠の transform のゆれはやめた（iPad で箱の絵が止まることがあった）。ゆれは箱の絵の中で描く */
 .duel .d-box { display: block; width: 100%; height: 100%; }
 .duel .d-chips { position: absolute; left: 0; bottom: calc(100% + .35em); display: flex; gap: .3em; }
 .duel .d-chips span { font-size: .72em; padding: .08em .55em; border-radius: .8em; background: var(--c); color: #111; font-weight: 900; }

@@ -11,7 +11,7 @@ import { Heightfield, Water } from '../world/terrain.js';
 import { MonsterActor, HumanActor } from '../game/actors.js';
 import { Battle } from '../game/battle.js';
 import { DB, DEX_ORDER, TIME_NAMES, WEATHER_NAMES, WORLDS } from '../game/data.js';
-import { S, partyMons, save, markDex, dexCaughtCount, wildCaughtCount, itemCount, useItem, activeMon, setActive, addItem, restList, registerRest, worldCleared, totalLanterns } from '../game/state.js';
+import { S, partyMons, save, markDex, markDefeated, worldBeatenCount, dexCaughtCount, wildCaughtCount, itemCount, useItem, activeMon, setActive, addItem, restList, registerRest, worldCleared, totalLanterns } from '../game/state.js';
 import { createMonster, healFull, curHp, monName } from '../game/monster.js';
 import { wildLevel } from '../game/balance.js';
 import { refreshQuest, fieldStory, fina } from '../game/story.js';
@@ -254,10 +254,10 @@ export class FieldScene extends WorldScene {
 
   // ---------------------------------------------------------------- 根の門
   checkRootGate(byTalk = false) {
-    const n = wildCaughtCount(), need = DB.bal.rootGateSpecies;
+    const n = this.beatenIn(1), need = DB.bal.rootGateSpecies;
     if (S.flags.rootGate) return;
     if (n >= need) { this.openRootGate(); return; }
-    if (byTalk) this.hud.talk([`太い根がからみあった門。つるが光る錠のように固く閉ざしている。`, `「五つの魂を連れし者に、道は開かれん」……捕まえた種類 ${n}/${need}`]);
+    if (byTalk) this.hud.talk([`太い根がからみあった門。つるが光る錠のように固く閉ざしている。`, `「五つの魂と戦いし者に、道は開かれん」……倒した世界1の魔獣 ${n}/${need}種類`]);
   }
 
   async openRootGate() {
@@ -659,9 +659,22 @@ export class FieldScene extends WorldScene {
       setTimeout(() => this.hud.hint('フェルンの野の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>フェルン灯</b>を3つもらった（ランタン工房にも並ぶ）', 6), 3200);
     }
     if (this.onCapturedTutorial && wl && wl.tutorial) { /* チュートリアルは戦闘が終わってから */ this._tutCaught = true; }
-    if (wildCaughtCount() >= DB.bal.rootGateSpecies && !S.flags.rootGate && !S.flags.hints.gateReady) {
+    this.speciesHint();
+  }
+  /** その世界の魔獣を n 種類倒したか（捕まえた種もふくむ。ボスの扉の条件） */
+  beatenIn(n) { return worldBeatenCount(n); }
+  /** 野生をたおしたとき（battle の foeDown から）：はじめて倒した種なら図鑑に印をつけ、扉の知らせ */
+  onFoeDefeated(f) {
+    if (!f || !f.sp || f.isBoss || ['boss', 'gacha', 'raid'].includes(f.sp.kind)) return;
+    if (!markDefeated(f.sp.id)) return;
+    refreshQuest(this);
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
+    if (this.beatenIn(1) >= DB.bal.rootGateSpecies && !S.flags.rootGate && !S.flags.hints.gateReady) {
       S.flags.hints.gateReady = true;
-      setTimeout(() => this.hud.hint('5種類の魔獣を捕まえた！ <b>根の門</b>が開くはず…', 5), 2500);
+      setTimeout(() => this.hud.hint(`世界1の魔獣を${DB.bal.rootGateSpecies}種類倒した！ <b>根の門</b>が開くはず…`, 5), 2500);
       this.setGoal(new THREE.Vector3(this.pts.rootgateFront[0], 0, this.pts.rootgateFront[2]), '根の門');
     }
   }
@@ -1042,7 +1055,7 @@ export class FieldScene extends WorldScene {
       }
       this.checkRests();
       // 根の門・ボス
-      if (!S.flags.rootGate && wildCaughtCount() >= DB.bal.rootGateSpecies) {
+      if (!S.flags.rootGate && this.worldNo === 1 && this.beatenIn(1) >= DB.bal.rootGateSpecies) {
         const f = this.pts.rootgateFront;
         if (Math.hypot(P.pos.x - f[0], P.pos.z - f[2]) < 14) this.openRootGate();
       }

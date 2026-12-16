@@ -184,6 +184,7 @@ export class DuelView {
       if (k >= 1) { this.tweens.splice(this.tweens.indexOf(T), 1); T.res(); }
     }
     this.time = (this.time || 0) + dt;
+    if (this.boxShake > 0) this.boxShake = Math.max(0, this.boxShake - dt);
     if (this.enemy) {
       this.enemy.m.update(dt);
       if (this.enemy.foe.isBoss && !this.enemyGone) this.enemy.m.group.position.y = this.enemy.baseY + Math.sin(this.time * 1.4) * 0.04;
@@ -321,7 +322,10 @@ export class DuelView {
   }
   /** 箱にダメージを受けた揺れ */
   hitBox() {
-    this.boxWrap.classList.remove('d-hit'); void this.boxWrap.offsetWidth; this.boxWrap.classList.add('d-hit');
+    // 版7.4：前は箱の枠を CSS の transform でゆらしていたが、iPad の Safari ではそのあと箱の絵（canvas）が
+    // 描き直されなくなることがあった（弾が来ているのに見えない）。ゆれは箱の絵の中で描き、枠は色だけ変える。
+    this.boxShake = 0.3;
+    this.boxWrap.classList.add('d-hit');
     clearTimeout(this._hitT); this._hitT = setTimeout(() => this.boxWrap.classList.remove('d-hit'), 320);
   }
   /** 相手がたおれた */
@@ -391,8 +395,11 @@ export class DuelView {
     const W = cv.width, H = cv.height, k = W / BOX.W;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    g.setTransform(k, 0, 0, k, 0, 0);
     const T = this.time || 0;
+    // 当たったときのゆれ（箱の中身だけをずらす）
+    let sx = 0;
+    if (this.boxShake > 0) { const s = this.boxShake / 0.3; sx = Math.sin(this.boxShake * 70) * 6 * s; }
+    g.setTransform(k, 0, 0, k, sx * k, 0);
     if (f && f.pattern) {
       // 予告（ビーム・爆弾・柱）を先に、弾をあとに
       for (const b of f.bullets) drawBullet(g, b, T, true);
@@ -447,6 +454,7 @@ function glowBall(g, x, y, r, col, alpha = 1) {
 }
 function drawBullet(g, b, T, warnPass) {
   const col = b.col || '#fff';
+  if (b.hide) return;   // 見えない合図用の弾（噴き上げのきっかけなど）
   switch (b.t) {
     case 'ball': {
       if (warnPass) return;

@@ -210,7 +210,7 @@ export class SkyIsleScene extends FieldScene {
       'ここは世界7「ゼフィラの空島」。雲の上に浮かぶ島々を、ふわふわの雲の橋がつないでいる。',
       '光る輪の台は「上昇気流の台」。乗ってしばらく立っていると、風に乗って遠くの島へ跳べる。',
       '右の「鈴」ボタンで鈴を鳴らせる。驚いて空へ浮いてしまった魔獣も、鈴の音で降りてくるらしい。',
-      `天空の玉座へは、天の回廊の西のはしにある「大気流の台」から。世界7の魔獣を${this.W.doorSpecies || 5}種類捕まえて、3つの小島の「風紋」を集めよう。`,
+      `天空の玉座へは、天の回廊の西のはしにある「大気流の台」から。世界7の魔獣を${this.W.doorSpecies || 5}種類倒して、3つの小島の「風紋」を集めよう。`,
     ]);
     this.nextGoal();
     refreshQuest(this);
@@ -434,7 +434,7 @@ export class SkyIsleScene extends FieldScene {
 
   // ---------------------------------------------------------------- 風紋・大気流の台
   crestsN() { return (S.flags.w7crests || []).filter(Boolean).length; }
-  w7Caught() { return worldSpecies(7).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length; }
+  w7Caught() { return this.beatenIn(7); }   // 倒した種類（捕まえた種もふくむ）
   doorReady() { return this.w7Caught() >= (this.W.doorSpecies || 5) && this.crestsN() >= 3; }
   refreshCrests() { this.crestGlows.forEach((g, i) => { if (g) g.visible = !S.flags.w7crests[i]; }); }
   nextGoal() {
@@ -466,7 +466,7 @@ export class SkyIsleScene extends FieldScene {
     if (S.flags.w7door) return;
     if (this.doorReady()) { this.openDoor(); return; }
     if (byTalk) this.hud.talk(['白い大理石の大きな台。中心の渦の紋は静まりかえり、まわりの3つのくぼみが風紋を待っている。',
-      `「${KANJI_NUM[this.W.doorSpecies || 5]}の風の魂と、三つの風紋を携えし者を、大気は玉座へ運ばん」……捕まえた世界7の魔獣 ${this.w7Caught()}/${this.W.doorSpecies || 5}、風紋 ${this.crestsN()}/3`]);
+      `「${KANJI_NUM[this.W.doorSpecies || 5]}の風の魂と、三つの風紋を携えし者を、大気は玉座へ運ばん」……倒した世界7の魔獣 ${this.w7Caught()}/${this.W.doorSpecies || 5}、風紋 ${this.crestsN()}/3`]);
   }
   async openDoor() {
     if (S.flags.w7door || this.opening) return;
@@ -530,7 +530,7 @@ export class SkyIsleScene extends FieldScene {
     if (this.padLock) return;
     if (onGreat && !S.flags.w7door) {
       this.padLock = true;
-      this.hud.hint(`大きな台の渦の紋は静まりかえっている……（世界7の魔獣 ${this.w7Caught()}/${this.W.doorSpecies || 5}・風紋 ${this.crestsN()}/3）`, 3.5);
+      this.hud.hint(`大きな台の渦の紋は静まりかえっている……（倒した世界7の魔獣 ${this.w7Caught()}/${this.W.doorSpecies || 5}・風紋 ${this.crestsN()}/3）`, 3.5);
       return;
     }
     if (this.padT === 0) { audio.sfx('wind', { pitch: 1.2 }); this.fx.ring(new THREE.Vector3(P.x, this.groundAt(P.x, P.z), P.z), { color: 0xdffff4, radius: 2.2, life: 0.4, width: 0.3 }); }
@@ -1586,10 +1586,14 @@ export class SkyIsleScene extends FieldScene {
       save();
       setTimeout(() => this.hud.hint('ゼフィラの空島の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>風見ランタン</b>を5つもらった（称号「風を読む者」）', 6), 3200);
     }
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
     const need = this.W.doorSpecies || 5;
     if (this.w7Caught() >= need && !S.flags.hints.w7gate) {
       S.flags.hints.w7gate = true;
-      setTimeout(() => { this.hud.hint(this.crestsN() >= 3 ? `${need}種類そろった！ <b>大気流の台</b>が動くはず…` : `世界7の魔獣が${need}種類そろった！ あとは<b>風紋</b>（${this.crestsN()}/3）`, 5); this.nextGoal(); }, 2500);
+      setTimeout(() => { this.hud.hint(this.crestsN() >= 3 ? `${need}種類そろった！ <b>大気流の台</b>が動くはず…` : `世界7の魔獣を${need}種類倒した！ あとは<b>風紋</b>（${this.crestsN()}/3）`, 5); this.nextGoal(); }, 2500);
     }
   }
 

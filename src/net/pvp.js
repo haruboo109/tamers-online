@@ -62,31 +62,55 @@ export function searchRanked({ rate, band, info, onState = () => {} }) {
   return { promise, cancel: () => finish(null) };
 }
 
-// ---------------------------------------------------------------- フレンド対戦（合言葉）
-/** 合言葉の部屋を作って待つ。来たら { code, host: true, foe } */
+// ---------------------------------------------------------------- フレンド対戦（合言葉＝部屋のパスワード）
+//   版7.4：合言葉は部屋を作る人が決められる（4〜12文字：英数字・ひらがな・カタカナ・漢字）。
+//   同じ合言葉の人がほかにいても混ざらないように、試合の部屋の名前は入る人が作る（合言葉とは別のでたらめな記号）。
+//   入る人 join{code, room} → 作った人 hi{to, room}（同時に1人だけ） → 入る人 ok{to, room} で両方そろう。
+export const PASS_MIN = 4, PASS_MAX = 12;
+/** 合言葉をそろえる（全角→半角・小文字→大文字・空白をとる） */
+export function normPass(s) { return String(s || '').normalize('NFKC').toUpperCase().replace(/\s+/g, ''); }
+/** 使えない合言葉なら理由、使えれば '' */
+export function passProblem(s) {
+  const p = normPass(s);
+  if (p.length < PASS_MIN) return `合言葉は${PASS_MIN}文字以上にしてね`;
+  if (p.length > PASS_MAX) return `合言葉は${PASS_MAX}文字までです`;
+  if (!/^[0-9A-Zぁ-んァ-ヶー一-龠々]+$/u.test(p)) return '合言葉に使えるのは、英数字・ひらがな・カタカナ・漢字です';
+  return '';
+}
+/** 合言葉の部屋を作って待つ。来たら { code（試合の部屋）, pass, host: true, foe } */
 export function hostFriend({ info, code = makeCode() }) {
+  const pass = normPass(code);
   const lb = bus('lobby');
   const ME = meId();
-  let done = false, resolve;
+  let done = false, resolve, pend = null;
   const promise = new Promise((r) => { resolve = r; });
   const finish = (v) => { if (done) return; done = true; off && off(); setTimeout(() => lb.close(), 1500); resolve(v); };
   const off = lb.on((m) => {
     if (done || !m || m.from === ME) return;
-    if (m.t === 'join' && m.code === code) { lb.send({ t: 'hi', to: m.from, from: ME, code, info }); finish({ code, host: true, foe: m.info }); }
+    if (m.t === 'join' && m.code === pass && m.room) {
+      if (pend && pend.from !== m.from && Date.now() - pend.at < 4000) return;   // ほかの人と話している途中
+      pend = { from: m.from, room: m.room, info: m.info, at: Date.now() };
+      lb.send({ t: 'hi', to: m.from, from: ME, code: pass, room: m.room, info });
+    } else if (m.t === 'ok' && m.to === ME && pend && m.from === pend.from && m.room === pend.room) finish({ code: pend.room, pass, host: true, foe: pend.info });
   });
-  return { code, promise, cancel: () => finish(null) };
+  return { code: pass, pass, promise, cancel: () => finish(null) };
 }
 /** 合言葉で部屋に入る。15秒で見つからなければ null */
 export function joinFriend(code, { info }) {
+  const pass = normPass(code);
   const lb = bus('lobby');
   const ME = meId();
-  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const room = 'f' + makeCode() + makeCode();
   let done = false, resolve, n = 0;
   const promise = new Promise((r) => { resolve = r; });
   const finish = (v) => { if (done) return; done = true; clearInterval(iv); off && off(); setTimeout(() => lb.close(), 1500); resolve(v); };
-  const off = lb.on((m) => { if (!done && m && m.t === 'hi' && m.to === ME && m.code === code) finish({ code, host: false, foe: m.info }); });
-  const iv = setInterval(() => { if (++n > 15) finish(null); else lb.send({ t: 'join', code, from: ME, info }); }, 1000);
-  lb.send({ t: 'join', code, from: ME, info });
+  const off = lb.on((m) => {
+    if (done || !m || m.t !== 'hi' || m.to !== ME || m.code !== pass || m.room !== room) return;
+    lb.send({ t: 'ok', to: m.from, from: ME, code: pass, room });
+    finish({ code: room, pass, host: false, foe: m.info });
+  });
+  const iv = setInterval(() => { if (++n > 15) finish(null); else lb.send({ t: 'join', code: pass, room, from: ME, info }); }, 1000);
+  lb.send({ t: 'join', code: pass, room, from: ME, info });
   return { promise, cancel: () => finish(null) };
 }
 

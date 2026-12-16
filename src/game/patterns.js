@@ -7,13 +7,26 @@ import { clamp } from '../core/util.js';
 export const BOX = { W: 360, H: 180 };
 export const ELHEX = { fire: '#ff7a3a', water: '#5fc0ff', leaf: '#8cff6a', wind: '#8ff0d0', earth: '#e0a04a', ice: '#bff0ff', light: '#ffe27a', dark: '#c49aff', none: '#ffffff' };
 
-/** 技の種類 → 箱の中の攻撃の形 */
-export function patternForSkill(sk) {
+/** 技の種類 → 使える攻撃の形のなかま（版7.4 で形を11ふやした：cross・boomer・bounce・split・scatter・meteor・closing・wave・geyser・grid・petals） */
+const FAMILY = {
+  aoe: ['shock', 'closing', 'wave', 'geyser'], dash: ['sweep', 'boomer', 'wave'], charge: ['charge', 'meteor'],
+  guard: ['guard', 'petals'], buff: ['guard', 'petals'], heal: ['petals', 'guard'], roll: ['rolls', 'bounce'], trail: ['trail'], dive: ['dive', 'geyser'],
+  bombs: ['bombs', 'meteor'], breath: ['breath', 'scatter', 'wave'], leap: ['leap', 'closing'], burrow: ['pillars', 'geyser'],
+  zone: ['zones', 'closing'], clone: ['mirror', 'split'], pull: ['vortex', 'closing'], line: ['lasers', 'grid', 'cross'],
+};
+export function patternFamily(sk) {
   const k = sk?.kind || 'melee';
-  if (k === 'melee') return (sk.hits || 1) > 1 || /claw|爪|連/.test(sk.name || '') ? 'claws' : 'slash';
-  if (k === 'proj') return sk.explode ? 'burst' : (sk.count || 1) >= 3 ? 'rain' : 'aimed';
-  return ({ aoe: 'shock', dash: 'sweep', charge: 'charge', guard: 'guard', buff: 'guard', heal: 'guard', roll: 'rolls', trail: 'trail', dive: 'dive', bombs: 'bombs',
-    breath: 'breath', leap: 'leap', burrow: 'pillars', zone: 'zones', clone: 'mirror', pull: 'vortex', line: 'lasers' })[k] || 'slash';
+  if (k === 'melee') return (sk?.hits || 1) > 1 || /claw|爪|連/.test(sk?.name || '') ? ['claws', 'cross', 'boomer'] : ['slash', 'cross', 'boomer', 'claws'];
+  if (k === 'proj') return sk.explode ? ['burst', 'split', 'meteor'] : (sk.count || 1) >= 3 ? ['rain', 'scatter', 'meteor'] : ['aimed', 'bounce', 'split', 'scatter'];
+  return FAMILY[k] || ['slash'];
+}
+/** 技 → 箱の中の攻撃の形（なかまの中から技ごとに決まった1つ。同じ技はいつも同じ形。対戦でも両方で同じになる） */
+export function patternForSkill(sk) {
+  const fam = patternFamily(sk);
+  if (fam.length === 1) return fam[0];
+  const key = String(sk?.id || sk?.name || '');
+  let h = 7; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return fam[h % fam.length];
 }
 
 const TAU = Math.PI * 2;
@@ -51,7 +64,7 @@ export class DodgeField {
   }
   /** 攻撃の形を始める。spec：{ kind, el, pw, count, speed, homing, dur, diff:{spd,cnt} } */
   start(spec) {
-    this.bullets = []; this.fx = []; this.t = 0; this.hits = 0; this.pull = null;
+    this.bullets = []; this.fx = []; this.t = 0; this.hits = 0; this.pull = null; this.lastAdd = 0;
     this.soul.x = this.W / 2; this.soul.y = this.H * 0.72; this.iframe = 0.6;
     const mk = spec.kind && spec.kind.includes('+') ? combo(...spec.kind.split('+')) : (PATTERNS[spec.kind] || PATTERNS.slash);
     const d = spec.diff || { spd: 1, cnt: 1 };
@@ -60,8 +73,17 @@ export class DodgeField {
     this.dur = spec.dur || this.pattern.dur || 6;
     this.spec = spec;
   }
-  add(b) { b.age = 0; this.bullets.push(b); return b; }
+  add(b) { b.age = 0; this.bullets.push(b); this.lastAdd = this.t; return b; }
   get done() { return this.t >= this.dur; }
+  /** 版7.4：攻撃の形が止まっても、しばらく何も来なければ、ねらい撃ちを1つ足す（攻撃がまったく来ないことがないように） */
+  keepAlive() {
+    const S = this.soul, sp = this.spec || {}, d = sp.diff || {};
+    if (this.rnd !== Math.random) return;   // 対戦（同じ乱数で同じ攻撃を出す）では足さない
+    if (this.t < 1.2 || this.t > this.dur - 0.8 || this.t - (this.lastAdd ?? 0) < 2.8) return;
+    if (this.bullets.some((b) => !b.dead && !b.fake)) return;
+    const ex = this.rnd() * this.W, a = Math.atan2(S.y + 8, S.x - ex), v = 170 * (d.spd || 1);
+    this.add({ t: 'ball', x: ex, y: -8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6.5, col: ELHEX[sp.el] || ELHEX.none, el: sp.el || 'none', pw: (sp.pw || 1) * 0.8, once: true });
+  }
 
   update(dt, mv) {
     if (!this.pattern) return;
@@ -78,7 +100,7 @@ export class DodgeField {
     if (this.pull) { const dx = this.pull.x - S.x, dy = this.pull.y - S.y, l = Math.hypot(dx, dy) || 1; S.vx += dx / l * this.pull.f; S.vy += dy / l * this.pull.f; }
     S.x = clamp(S.x + S.vx * dt, S.r + 2, this.W - S.r - 2);
     S.y = clamp(S.y + S.vy * dt, S.r + 2, this.H - S.r - 2);
-    if (this.t < this.dur) this.pattern.update(dt);
+    if (this.t < this.dur) { this.pattern.update(dt); this.keepAlive(); }
     // 弾を動かす
     for (const b of this.bullets) {
       b.age += dt;
@@ -360,6 +382,147 @@ export const PATTERNS = {
     return { dur: 6, update(dt) {
       a += dt * 2.4; acc += dt * 14 * Math.sqrt(c.cnt);
       while (acc >= 1) { acc -= 1; const aa = Math.PI / 2 + Math.sin(a) * 1.15, sp = 130 * c.spd; c.f.add(ball(ox, oy, Math.cos(aa) * sp, Math.sin(aa) * sp, 5, c, { pw: c.pw * 0.7 })); }
+    } };
+  },
+
+  // ---------------------------------------------------------------- 版7.4 で足した形
+  // 十字斬り：灯のあたりに「＋」と「×」の2本の線が交互に来る（ななめに逃げる）
+  cross(c) {
+    const tick = every(0.95 / Math.sqrt(c.cnt));
+    let i = 0;
+    return { dur: 5.8, update(dt) {
+      if (!tick(dt)) return;
+      const S = c.f.soul, cx = S.x + (c.rnd() - 0.5) * 30, cy = S.y + (c.rnd() - 0.5) * 20, base = i++ % 2 ? Math.PI / 4 : 0;
+      for (const a of [base, base + Math.PI / 2]) {
+        const [x1, y1, x2, y2] = lineThrough(cx, cy, a);
+        c.f.add({ t: 'beam', x1, y1, x2, y2, w: 12, warn: 0.55 / Math.sqrt(c.spd), on: 0.2, life: 1.05, col: c.col, el: c.el, pw: c.pw, slash: true });
+      }
+    } };
+  },
+  // ブーメラン：横から投げられた回る刃が、止まってから戻っていく（行きも帰りも当たる）
+  boomer(c) {
+    const tick = every(1.15 / Math.sqrt(c.cnt));
+    return { dur: 6, update(dt) {
+      if (!tick(dt)) return;
+      const left = c.rnd() < 0.5, x0 = left ? -6 : c.W + 6, y0 = 20 + c.rnd() * (c.H - 40), S = c.f.soul;
+      // 灯のいる所より少し先まで飛んで（止まるまで T 秒）、もどる
+      const a = Math.atan2(S.y - y0, S.x - x0) + (c.rnd() - 0.5) * 0.3, reach = Math.hypot(S.x - x0, S.y - y0) + 30, sp = 270 * c.spd, T = clamp(2 * reach / sp, 0.6, 1.9), dec = sp / T;
+      c.f.add(ball(x0, y0, Math.cos(a) * sp, Math.sin(a) * sp, 8, c, { ax: -Math.cos(a) * dec, ay: -Math.sin(a) * dec, life: 2 * T + 0.6, roll: true, once: false, update(b) { b.spin = (b.spin || 0) + 0.45; } }));
+    } };
+  },
+  // はね返る弾：かべで2回はね返る
+  bounce(c) {
+    const tick = every(0.75 / c.cnt);
+    return { dur: 6, update(dt) {
+      if (!tick(dt)) return;
+      const x = 20 + c.rnd() * (c.W - 40), S = c.f.soul, a = Math.atan2(S.y + 4, S.x - x) + (c.rnd() - 0.5) * 0.9, sp = 150 * c.spd;
+      c.f.add(ball(x, 2, Math.cos(a) * sp, Math.abs(Math.sin(a)) * sp + 30, 6, c, { life: 3.4, bn: 2,
+        update(b, _dt, f) {
+          if (b.bn <= 0) return;
+          if ((b.x < b.r && b.vx < 0) || (b.x > f.W - b.r && b.vx > 0)) { b.vx = -b.vx; b.bn--; }
+          if ((b.y > f.H - b.r && b.vy > 0) || (b.y < b.r && b.vy < 0 && b.age > 0.3)) { b.vy = -b.vy; b.bn--; }
+        } }));
+    } };
+  },
+  // 分裂弾：落ちてきた大きな弾が、とちゅうで灯のほうへ3〜5つに割れる
+  split(c) {
+    const tick = every(1.05 / Math.sqrt(c.cnt));
+    return { dur: 6, update(dt) {
+      if (!tick(dt)) return;
+      const x = 30 + c.rnd() * (c.W - 60), T = 0.5 + c.rnd() * 0.3;
+      c.f.add({ t: 'ball', x, y: -10, vx: (c.rnd() - 0.5) * 40, vy: 150 * c.spd, r: 9, col: c.col, el: c.el, pw: c.pw, life: T, once: true, big: true,
+        update(b, _dt, f) {
+          if (b.age < T - 0.01 || b.popped) return;
+          b.popped = true;
+          const S = f.soul, a0 = Math.atan2(S.y - b.y, S.x - b.x), n = c.cnt > 1.3 ? 5 : 3;
+          for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * 0.42; f.add(ball(b.x, b.y, Math.cos(a) * 165 * c.spd, Math.sin(a) * 165 * c.spd, 5, c, { pw: c.pw * 0.8 })); }
+        } });
+    } };
+  },
+  // 散弾：はしの1か所から、速さのちがう弾がばらばらに飛んでくる
+  scatter(c) {
+    const tick = every(0.9 / Math.sqrt(c.cnt));
+    let i = 0;
+    return { dur: 6, update(dt) {
+      if (!tick(dt)) return;
+      const S = c.f.soul, side = i++ % 3;
+      const ex = side === 0 ? -6 : side === 1 ? c.W + 6 : c.W * (0.25 + c.rnd() * 0.5), ey = side === 2 ? -6 : 10 + c.rnd() * (c.H - 20);
+      const a0 = Math.atan2(S.y - ey, S.x - ex), n = Math.round(4 + 2 * c.cnt);
+      for (let k = 0; k < n; k++) { const a = a0 + (c.rnd() - 0.5) * 0.95, sp = (115 + c.rnd() * 110) * c.spd; c.f.add(ball(ex, ey, Math.cos(a) * sp, Math.sin(a) * sp, 4.5 + c.rnd() * 2, c, { pw: c.pw * 0.7 })); }
+    } };
+  },
+  // 流星：ななめに落ちてくる大きな星。落ちる所に小さな予告の輪
+  meteor(c) {
+    const tick = every(0.5 / c.cnt), dir = c.rnd() < 0.5 ? 1 : -1;
+    let i = 0;
+    return { dur: 6, update(dt) {
+      if (!tick(dt)) return;
+      const S = c.f.soul, near = i++ % 2 === 0, tx = clamp(S.x + (c.rnd() - 0.5) * (near ? 40 : 150), 10, c.W - 10), ty = clamp(S.y + (c.rnd() - 0.5) * (near ? 24 : 70), 10, c.H - 10);
+      const sx = tx - dir * 150, sy = -14, T = 0.6 / c.spd + 0.3;
+      c.f.add({ t: 'zone', x: tx, y: ty, r: 11, warn: T, on: 0, life: T, col: c.col, el: c.el, pw: 0, fake: true });
+      c.f.add(ball(sx, sy, (tx - sx) / T, (ty - sy) / T, 7.5, c, { big: true, life: T + 0.9 }));
+    } };
+  },
+  // 包囲の輪：灯のまわりに弾の輪ができて、まん中へせまる（すきまは1か所。早めに輪の外へぬけてもいい）
+  closing(c) {
+    const tick = every(1.6 / Math.sqrt(c.cnt));
+    return { dur: 6.2, update(dt) {
+      if (!tick(dt)) return;
+      const S = c.f.soul, cx = S.x, cy = S.y, n = Math.round(13 + 3 * c.cnt), gapAt = Math.floor(c.rnd() * n), R0 = 100, T = 1.45 / c.spd;
+      for (let k = 0; k < n; k++) {
+        if (k === gapAt || k === (gapAt + 1) % n) continue;
+        const a = (k / n) * TAU, x = cx + Math.cos(a) * R0, y = cy + Math.sin(a) * R0 * 0.75;
+        c.f.add(ball(x, y, (cx - x) / T, (cy - y) / T, 5, c, { pw: c.pw * 0.8, life: T * 1.5 }));
+      }
+    } };
+  },
+  // 大波：横から弾の列が波の形で流れてくる（とちゅうで向きが変わる）
+  wave(c) {
+    let acc = 0, side = c.rnd() < 0.5 ? 1 : -1, ph = c.rnd() * TAU, flipT = 0;
+    const A = 62 + c.rnd() * 14, w = 1.6 * c.spd;
+    return { dur: 6, update(dt) {
+      flipT += dt; if (flipT > 3) { flipT = 0; side = -side; }
+      ph += dt * w; acc += dt * 7 * Math.sqrt(c.cnt);
+      while (acc >= 1) { acc -= 1; const y = c.H / 2 + Math.sin(ph) * A; c.f.add(ball(side > 0 ? -8 : c.W + 8, y, side * 150 * c.spd, 0, 5.5, c, { pw: c.pw * 0.75 })); }
+    } };
+  },
+  // 噴き上げ：下に予告 → 弾が噴き上がって、ばらばらに落ちてくる
+  geyser(c) {
+    const tick = every(0.95 / Math.sqrt(c.cnt));
+    return { dur: 6, update(dt) {
+      if (!tick(dt)) return;
+      const S = c.f.soul, x = c.rnd() < 0.5 ? S.x : 16 + c.rnd() * (c.W - 32), warn = 0.6 / Math.sqrt(c.spd);
+      c.f.add({ t: 'zone', x, y: c.H - 4, r: 16, warn, on: 0, life: warn, col: c.col, el: c.el, pw: 0, fake: true });
+      c.f.add({ t: 'ball', x, y: c.H + 30, vx: 0, vy: 0, r: 0.1, col: c.col, el: c.el, pw: 0, fake: true, hide: true, life: warn + 0.05,
+        update(b, _dt, f) {
+          if (b.age < warn || b.done) return;
+          b.done = true;
+          const n = Math.round(6 * Math.sqrt(c.cnt));
+          for (let k = 0; k < n; k++) f.add(ball(x + (c.rnd() - 0.5) * 8, c.H + 4, (c.rnd() - 0.5) * 90, -(200 + c.rnd() * 110) * c.spd, 5.5, c, { ay: 260 * c.spd, pw: c.pw * 0.8, life: 2.2 }));
+        } });
+    } };
+  },
+  // 舞い散る花びら：ゆらゆら左右にゆれながら、ゆっくり落ちてくる（強化・回復の番の軽い形）
+  petals(c) {
+    const tick = every(0.22 / c.cnt);
+    return { dur: 4.8, update(dt) {
+      if (!tick(dt)) return;
+      const x0 = c.rnd() * c.W, ph = c.rnd() * TAU, amp = 30 + c.rnd() * 30, w = 2 + c.rnd() * 1.5, vy = (55 + c.rnd() * 40) * c.spd;
+      c.f.add(ball(x0, -8, 0, vy, 5, c, { pw: c.pw * 0.7, update(b) { b.x = x0 + Math.sin(ph + b.age * w) * amp; } }));
+    } };
+  },
+  // 格子：たてとよこのレーザーがいっしょに来る（すきまの四角へ）
+  grid(c) {
+    const tick = every(1.5 / Math.sqrt(c.cnt));
+    return { dur: 6, update(dt) {
+      if (!tick(dt)) return;
+      const S = c.f.soul, nv = 2 + (c.cnt > 1.3 ? 1 : 0), nh = 1 + (c.rnd() < 0.5 ? 1 : 0);
+      const xs = [S.x + (c.rnd() - 0.5) * 16], ys = [S.y + (c.rnd() - 0.5) * 12];
+      for (let tries = 0; xs.length < nv && tries < 30; tries++) { const x = 20 + c.rnd() * (c.W - 40); if (xs.every((q) => Math.abs(q - x) > 50)) xs.push(x); }
+      for (let tries = 0; ys.length < nh && tries < 30; tries++) { const y = 18 + c.rnd() * (c.H - 36); if (ys.every((q) => Math.abs(q - y) > 40)) ys.push(y); }
+      const warn = 0.75 / Math.sqrt(c.spd);
+      for (const x of xs) c.f.add({ t: 'beam', x1: x, y1: -10, x2: x, y2: c.H + 10, w: 13, warn, on: 0.3, life: warn + 0.5, col: c.col, el: c.el, pw: c.pw, laser: true });
+      for (const y of ys) c.f.add({ t: 'beam', x1: -10, y1: y, x2: c.W + 10, y2: y, w: 13, warn, on: 0.3, life: warn + 0.5, col: c.col, el: c.el, pw: c.pw, laser: true });
     } };
   },
 };

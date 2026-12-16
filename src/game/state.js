@@ -183,6 +183,15 @@ export function markDex(speciesId, stage, grade) {
     if (grade && (!d.best || rank[grade] > rank[d.best])) d.best = grade;
   }
 }
+/** 野生を倒した印（版7.4：ボスの扉は「その世界の魔獣を5種類倒す」）。はじめて倒した種なら true */
+export function markDefeated(speciesId) {
+  const d = (S.dex[speciesId] ||= { seen: false, caught: false, best: null, count: 0 });
+  d.seen = true;
+  if (d.defeated) return false;
+  d.defeated = true; return true;
+}
+/** その世界の魔獣（ボスはのぞく）を何種類倒したか。捕まえた種も倒した数に入れる */
+export function worldBeatenCount(n) { return worldSpecies(n).filter((id) => DB.species[id].kind !== 'boss' && (S.dex[id]?.defeated || S.dex[id]?.caught)).length; }
 export function dexCaughtCount() { return DEX_ORDER.filter((id) => S.dex[id]?.caught).length; }
 /** 野で捕まえられる魔獣だけの捕獲数（ボス・ガチャの魔獣は数えない。世界1の根の門など） */
 export function wildCaughtCount() { return DEX_ORDER.filter((id) => S.dex[id]?.caught && !['boss', 'gacha', 'raid'].includes(DB.species[id].kind)).length; }

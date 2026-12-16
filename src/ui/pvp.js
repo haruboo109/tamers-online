@@ -117,26 +117,43 @@ class PvpUI {
 
   // ---------------------------------------------------------------- フレンド対戦
   friendTab(body) {
-    body.appendChild(h('div', { class: 'sd', style: 'margin:.2em 0 .5em' }, '6文字の「合言葉」で友だちと対戦します。レートは変わりません。'));
+    body.appendChild(h('div', { class: 'sd', style: 'margin:.2em 0 .5em' }, `部屋のパスワード（合言葉）で友だちと対戦します。合言葉は部屋を作る人が決められます（${NP.PASS_MIN}〜${NP.PASS_MAX}文字：英数字・ひらがな・カタカナ・漢字）。レートは変わりません。`));
     body.appendChild(h('div', { class: 'mhead' }, 'あなたのチーム'));
     body.appendChild(teamRow(this.myTeamMons()));
     const area = h('div', { class: 'pwait' });
-    const bHost = h('button', { class: 'pill gold big' }, '部屋を作る');
-    const input = h('input', { class: 'pcode', maxlength: '6', placeholder: '合言葉', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+    const inp = (ph, v = '') => {
+      const el = h('input', { class: 'pcode pass', maxlength: String(NP.PASS_MAX + 4), placeholder: ph, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'done' });
+      el.value = v;
+      return el;
+    };
+    const pf = S.online.pvp;
+    const hostIn = inp('合言葉を決める', pf.lastPass || NP.makeCode());
+    const bDice = h('button', { class: 'pill ghost', title: 'でたらめな合言葉にする' }, 'おまかせ');
+    const bHost = h('button', { class: 'pill gold big' }, 'この合言葉で部屋を作る');
+    const joinIn = inp('友だちの合言葉');
     const bJoin = h('button', { class: 'pill red' }, '入る');
-    bHost.addEventListener('click', () => { if (this.teamCheck()) this.hostRoom(area); });
-    bJoin.addEventListener('click', () => { if (!this.teamCheck()) return; const c = input.value.trim().toUpperCase(); if (c.length !== 6) { audio.sfx('error'); this.w.hud.toast('合言葉は6文字です', 1.8); return; } this.joinRoom(area, c); });
-    area.append(h('div', { class: 'btnrow', style: 'gap:.6em;flex-wrap:wrap;align-items:center' }, bHost, h('span', { class: 'sd' }, 'または'), input, bJoin));
+    const check = (el) => { const why = NP.passProblem(el.value); if (why) { audio.sfx('error'); this.w.hud.toast(why, 2.2); el.focus(); return null; } return NP.normPass(el.value); };
+    bDice.addEventListener('click', () => { audio.sfx('click'); hostIn.value = NP.makeCode(); });
+    bHost.addEventListener('click', () => { if (!this.teamCheck()) return; const p = check(hostIn); if (!p) return; pf.lastPass = p; this.hostRoom(area, p); });
+    bJoin.addEventListener('click', () => { if (!this.teamCheck()) return; const p = check(joinIn); if (p) this.joinRoom(area, p); });
+    hostIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') bHost.click(); });
+    joinIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') bJoin.click(); });
+    area.append(
+      h('div', { class: 'mhead' }, '部屋を作る'),
+      h('div', { class: 'btnrow', style: 'gap:.6em;flex-wrap:wrap;align-items:center' }, hostIn, bDice, bHost),
+      h('div', { class: 'mhead' }, '友だちの部屋に入る'),
+      h('div', { class: 'btnrow', style: 'gap:.6em;flex-wrap:wrap;align-items:center' }, joinIn, bJoin),
+    );
     body.appendChild(area);
     body.appendChild(this.rules());
   }
-  hostRoom(area) {
+  hostRoom(area, pass) {
     area.innerHTML = '';
-    const ob = NP.hostFriend({ info: PV.myInfo() });
+    const ob = NP.hostFriend({ info: PV.myInfo(), code: pass });
     this.waitObj = ob; this.waiting = true;
     const bCancel = h('button', { class: 'pill ghost' }, 'やめる');
     bCancel.addEventListener('click', () => { audio.sfx('close'); this.stopWait(); this.render(); });
-    area.append(h('div', { class: 'pfind' }, h('div', { class: 'pspin' }), h('div', {}, '合言葉を友だちに伝えてね'), h('div', { class: 'pbigcode' }, ob.code), h('div', { class: 'sd' }, '相手が「入る」に合言葉を入れると始まります')), bCancel);
+    area.append(h('div', { class: 'pfind' }, h('div', { class: 'pspin' }), h('div', {}, '合言葉を友だちに伝えてね'), h('div', { class: 'pbigcode', style: `font-size:${ob.pass.length <= 6 ? 2.4 : ob.pass.length <= 9 ? 1.9 : 1.5}em` }, ob.pass), h('div', { class: 'sd' }, '相手が「友だちの部屋に入る」に同じ合言葉を入れると始まります')), bCancel);
     ob.promise.then((m) => { if (!m || this.closed) return; this.waitObj = null; this.paired('friend', m); });
   }
   joinRoom(area, code) {
@@ -145,7 +162,7 @@ class PvpUI {
     this.waitObj = ob; this.waiting = true;
     const bCancel = h('button', { class: 'pill ghost' }, 'やめる');
     bCancel.addEventListener('click', () => { audio.sfx('close'); this.stopWait(); this.render(); });
-    area.append(h('div', { class: 'pfind' }, h('div', { class: 'pspin' }), h('b', {}, `部屋「${code}」をさがしています…`)), bCancel);
+    area.append(h('div', { class: 'pfind' }, h('div', { class: 'pspin' }), h('b', {}, `合言葉「${code}」の部屋をさがしています…`)), bCancel);
     ob.promise.then((m) => {
       if (this.closed) return;
       this.waitObj = null;

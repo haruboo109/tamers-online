@@ -229,7 +229,7 @@ export class SnowScene extends FieldScene {
     await this.hud.talk([
       'しんと静まりかえった、青白い雪の原。息をすると、胸の奥までひんやりする。',
       'ここは世界4「ニヴェの雪原」。北西の白銀の神殿に、白い狼の王が眠っているという。',
-      `神殿の扉を開けるには、世界4の魔獣を${this.W.doorSpecies || 5}種類捕まえて、吹雪の尾根の篝火を3つともすこと。`,
+      `神殿の扉を開けるには、世界4の魔獣を${this.W.doorSpecies || 5}種類倒して、吹雪の尾根の篝火を3つともすこと。`,
       '篝火の薪は、駅・森・洞にあるらしい。まずは駅の山小屋のそばの薪を持っていこう。',
     ]);
     const w = this.pts.woods[0];
@@ -333,7 +333,7 @@ export class SnowScene extends FieldScene {
   }
 
   // ---------------------------------------------------------------- 薪・篝火・神殿の扉
-  w4Caught() { return worldSpecies(4).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length; }
+  w4Caught() { return this.beatenIn(4); }   // 倒した種類（捕まえた種もふくむ）
   firesN() { return (S.flags.w4fires || []).filter(Boolean).length; }
   doorReady() { return this.w4Caught() >= (this.W.doorSpecies || 5) && this.firesN() >= 3; }
   refreshFires() {
@@ -381,7 +381,7 @@ export class SnowScene extends FieldScene {
     if (S.flags.w4door) return;
     if (this.doorReady()) { this.openDoor(); return; }
     if (byTalk) this.hud.talk(['青白い氷の石でできた大きな扉。三つの丸いくぼみが、炎を待つように口を開けている。',
-      `「${KANJI_NUM[this.W.doorSpecies || 5]}の雪の魂と、三つの炎をそろえし者に、白銀の扉は開かれん」……捕まえた世界4の魔獣 ${this.w4Caught()}/${this.W.doorSpecies || 5}、ともした篝火 ${this.firesN()}/3`]);
+      `「${KANJI_NUM[this.W.doorSpecies || 5]}の雪の魂と、三つの炎をそろえし者に、白銀の扉は開かれん」……倒した世界4の魔獣 ${this.w4Caught()}/${this.W.doorSpecies || 5}、ともした篝火 ${this.firesN()}/3`]);
   }
   async openDoor() {
     if (S.flags.w4door || this.opening) return;
@@ -984,10 +984,14 @@ export class SnowScene extends FieldScene {
       save();
       setTimeout(() => this.hud.hint('ニヴェの雪原の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>オーロラランタン</b>を5つもらった（称号「雪原の追跡者」）', 6), 3200);
     }
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
     const need = this.W.doorSpecies || 5;
     if (this.w4Caught() >= need && !S.flags.hints.w4gate) {
       S.flags.hints.w4gate = true;
-      setTimeout(() => this.hud.hint(this.firesN() >= 3 ? `${need}種類そろった！ <b>白銀の神殿の扉</b>が開くはず…` : `世界4の魔獣が${need}種類そろった！ あとは<b>尾根の篝火</b>（${this.firesN()}/3）`, 5), 2500);
+      setTimeout(() => this.hud.hint(this.firesN() >= 3 ? `${need}種類そろった！ <b>白銀の神殿の扉</b>が開くはず…` : `世界4の魔獣を${need}種類倒した！ あとは<b>尾根の篝火</b>（${this.firesN()}/3）`, 5), 2500);
     }
   }
 

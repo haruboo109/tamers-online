@@ -1,6 +1,6 @@
 // LocalNet：Firebase を設定する前の「ひとり用」の通信。
 // ・同じ端末で開いたタブどうしは BroadcastChannel（ブラウザの中の連絡）で、おたがいが街に見える。
-// ・ほかの人の代わりに、AIの魔獣使い（src/game/ai_tamer.js）が街を歩く。
+// ・版7.4 から街を歩く AI の魔獣使いと、AI のお知らせは出さない（見えるのは本物のプレイヤーだけ）。
 // ・お知らせ・対戦（フレンド対戦の合言葉・ランク戦の相手さがし）・マルチボスの募集も、タブどうしならつながる。
 //   ?slot=2 をつけて開いたタブは別のセーブ（2人目）になるので、同じ端末で2人ぶんを試せる。
 // ・取引所・ランキング・レイドの「ほかの人」は、ゲームの側（market.js・ranking.js・raid.js）がAIで作る。
@@ -31,7 +31,7 @@ export function create() {
     online: false,
     sid,
     uid: sid,
-    useAI: true,              // ひとりのときは AI の魔獣使いを出す
+    useAI: false,             // 版7.4：街の AI の魔獣使い・AI のお知らせはやめた（いまはどこからも使わない）
     joinRoom(place, self) { return new LocalRoom(sid, self, place); },
     joinTown(self) { return new LocalRoom(sid, self, 'town'); },
     // 交換機の窓口。同じ端末のタブどうしは同じセーブを使うので、ここでは交換しない（AIの申し出はゲームの側で作る）

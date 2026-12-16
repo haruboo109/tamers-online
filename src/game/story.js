@@ -4,7 +4,7 @@ import { audio } from '../core/audio.js';
 import { input } from '../core/input.js';
 import { h, wait } from '../core/util.js';
 import { DB, STARTERS, ELEMENTS, ROLES, charUrl, worldSpecies, DEX_ORDER } from './data.js';
-import { S, save, giftStarter, addItem, addMonster, activeMon, dexCaughtCount } from './state.js';
+import { S, save, giftStarter, addItem, addMonster, activeMon, dexCaughtCount, worldBeatenCount } from './state.js';
 import { createMonster, monName } from './monster.js';
 import { MonsterActor } from './actors.js';
 import { portraits } from '../ui/portrait.js';
@@ -12,7 +12,7 @@ import { bigWord } from '../ui/hud.js';
 import { go } from '../main.js';
 
 export const T = { START: 0, GATE: 1, CAPTURE: 2, FEED: 3, ARENA: 4, TOTSU: 5 };
-/** ボスの扉を開くのに捕まえる、その世界の魔獣の種類の数（data/worlds.json の doorSpecies） */
+/** ボスの扉を開くのに倒す、その世界の魔獣の種類の数（data/worlds.json の doorSpecies。捕まえた種も倒した数に入る） */
 export const doorNeed = (k) => DB.worlds[k]?.doorSpecies || 5;
 /** 扉の碑文の数字（五つ・六つ…） */
 export const KANJI_NUM = ['〇', '一つ', '二つ', '三つ', '四つ', '五つ', '六つ', '七つ', '八つ', '九つ', '十'];
@@ -42,7 +42,8 @@ export function questFor(w) {
     }
   }
   const need = DB.bal.rootGateSpecies;
-  if (!F.rootGate) return ['5種類捕まえて根の門を開こう', `図鑑 ${n}/11　根の門まであと${Math.max(0, need - n)}種`];
+  const b1 = worldBeatenCount(1);
+  if (!F.rootGate) return [`世界1の魔獣を${need}種類倒して根の門を開こう`, `倒した種類 ${b1}/${need}　根の門まであと${Math.max(0, need - b1)}種`];
   if (!F.bossDefeated) return ['根の門の先、大樹の広場へ', '花冠の獅子王が待っている'];
   // 第2部：獅子王のあとは魔獣工房と銅ランク昇格戦
   if (!F.hints.goldIntro) return ['魔獣工房の親方ゴルドに会おう', '街の北西。合体・スキル継承・見た目の固定'];
@@ -50,23 +51,23 @@ export function questFor(w) {
   // 世界2「ヴァルカ火山」
   if (!F.bossWorld?.[2]) {
     if (!F.w2intro && !(w && w.worldNo === 2)) return ['世界2「ヴァルカ火山」へ行こう', '街の北東のワープ装置2から'];
-    const c2 = worldSpecies(2).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length;
+    const c2 = worldBeatenCount(2);
     const e2 = (F.w2forges || []).filter(Boolean).length, n2 = doorNeed(2);
     if (!F.w2door) {
-      if (c2 < n2) return [`世界2の魔獣を${n2}種類捕まえよう`, `世界2 ${c2}/${n2}　炉の火種 ${e2}/3`];
+      if (c2 < n2) return [`世界2の魔獣を${n2}種類倒そう`, `世界2 ${c2}/${n2}　炉の火種 ${e2}/3`];
       if (e2 < 3) return ['坑道の3つの炉から火種を集めよう', `炉の火種 ${e2}/3　東の鍛冶跡の坑道`];
       return ['火口の大扉へ', `${n2}種類と火種3つがそろった！`];
     }
     return ['火口の玉座へ', '熔岩の鎧竜カルデロスが眠っている'];
   }
   // 世界3「サブラの砂海」
-  const caught = (k) => worldSpecies(k).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length;
+  const caught = (k) => worldBeatenCount(k);   // 倒した種類（捕まえた種もふくむ）
   if (!F.bossWorld?.[3]) {
     if (!F.w3intro && !(w && w.worldNo === 3)) return ['世界3「サブラの砂海」へ行こう', '街のワープ装置3から（たたら場やランク戦も挑める）'];
     if (!F.trapLearned) return ['砂の港の探検家ザハルに話を聞こう', 'ワープ台のそばの天幕。罠の使い方を教えてくれる'];
     const c3 = caught(3), t3 = (F.w3tablets || []).filter(Boolean).length, n3 = doorNeed(3);
     if (!F.w3door) {
-      if (c3 < n3) return [`世界3の魔獣を${n3}種類捕まえよう`, `世界3 ${c3}/${n3}　太陽の石版 ${t3}/3`];
+      if (c3 < n3) return [`世界3の魔獣を${n3}種類倒そう`, `世界3 ${c3}/${n3}　太陽の石版 ${t3}/3`];
       if (t3 < 3) return ['太陽の石版を3つ集めよう', `石版 ${t3}/3　柱廊・毒沼・大階段`];
       return ['王墓の扉へ', `${n3}種類と石版3つがそろった！`];
     }
@@ -77,7 +78,7 @@ export function questFor(w) {
     if (!F.w4intro && !(w && w.worldNo === 4)) return ['世界4「ニヴェの雪原」へ行こう', '街のワープ装置4から（幻の都や銀ランク戦も挑める）'];
     const c4 = caught(4), b4 = (F.w4fires || []).filter(Boolean).length, n4 = doorNeed(4);
     if (!F.w4door) {
-      if (c4 < n4) return [`世界4の魔獣を${n4}種類捕まえよう`, `世界4 ${c4}/${n4}　篝火 ${b4}/3`];
+      if (c4 < n4) return [`世界4の魔獣を${n4}種類倒そう`, `世界4 ${c4}/${n4}　篝火 ${b4}/3`];
       if (b4 < 3) return ['吹雪の尾根の篝火を3つともそう', `篝火 ${b4}/3　薪は駅・森・洞にある（持っている薪 ${S.items.firewood || 0}）`];
       return ['白銀の神殿の扉へ', `${n4}種類と篝火3つがそろった！`];
     }
@@ -88,7 +89,7 @@ export function questFor(w) {
     if (!F.w5intro && !(w && w.worldNo === 5)) return ['世界5「マーレの群島」へ行こう', '街のワープ装置5から（氷河の谷や銀ランク戦も挑める）'];
     const c5 = caught(5), b5 = (F.w5bells || []).filter(Boolean).length, n5 = doorNeed(5);
     if (!F.w5door) {
-      if (c5 < n5) return [`世界5の魔獣を${n5}種類捕まえよう`, `世界5 ${c5}/${n5}　潮の鐘 ${b5}/3`];
+      if (c5 < n5) return [`世界5の魔獣を${n5}種類倒そう`, `世界5 ${c5}/${n5}　潮の鐘 ${b5}/3`];
       if (b5 < 3) return ['干潮のときに潮の鐘を3つ鳴らそう', `潮の鐘 ${b5}/3　潮だまりの磯・入口の島・泡の都`];
       return ['深淵の大聖堂の扉へ', `${n5}種類と潮の鐘3つがそろった！`];
     }
@@ -99,7 +100,7 @@ export function questFor(w) {
     if (!F.w6intro && !(w && w.worldNo === 6)) return ['世界6「ジオードの地底洞」へ行こう', '街のワープ装置6から（外海の大いかだも挑める）'];
     const c6 = caught(6), t6 = (F.w6towers || []).filter(Boolean).length, n6 = doorNeed(6);
     if (!F.w6door) {
-      if (c6 < n6) return [`世界6の魔獣を${n6}種類捕まえよう`, `世界6 ${c6}/${n6}　灯り台 ${t6}/3`];
+      if (c6 < n6) return [`世界6の魔獣を${n6}種類倒そう`, `世界6 ${c6}/${n6}　灯り台 ${t6}/3`];
       if (t6 < 3) return ['3つの灯り台に結晶を入れてともそう', `灯り台 ${t6}/3　結晶は回廊・地底湖・大空洞に（持っている結晶 ${S.items.tower_crystal || 0}）`];
       return ['鉱脈の心臓の扉へ', `${n6}種類と灯り台3つがそろった！`];
     }
@@ -110,7 +111,7 @@ export function questFor(w) {
     if (!F.w7intro && !(w && w.worldNo === 7)) return ['世界7「ゼフィラの空島」へ行こう', '街のワープ装置7から（水晶城の玉座も挑める）'];
     const c7 = caught(7), k7 = (F.w7crests || []).filter(Boolean).length, n7 = doorNeed(7);
     if (!F.w7door) {
-      if (c7 < n7) return [`世界7の魔獣を${n7}種類捕まえよう`, `世界7 ${c7}/${n7}　風紋 ${k7}/3`];
+      if (c7 < n7) return [`世界7の魔獣を${n7}種類倒そう`, `世界7 ${c7}/${n7}　風紋 ${k7}/3`];
       if (k7 < 3) return ['3つの小島の風紋を集めよう', `風紋 ${k7}/3　上昇気流の台で小島へ跳ぼう`];
       return ['大気流の台へ', `${n7}種類と風紋3つがそろった！ 天の回廊の西のはし`];
     }
@@ -121,7 +122,7 @@ export function questFor(w) {
     if (!F.w8intro && !(w && w.worldNo === 8)) return ['世界8「ネザリアの魔界」へ行こう', '街のワープ装置8から（嵐の双頭竜も挑める）'];
     const c8 = caught(8), s8 = (F.w8seals || []).filter(Boolean).length, k8 = (F.w8keys || []).filter(Boolean).length, n8 = doorNeed(8);
     if (!F.w8door) {
-      if (c8 < n8) return [`世界8の魔獣を${n8}種類捕まえよう`, `世界8 ${c8}/${n8}　封印 ${s8}/3`];
+      if (c8 < n8) return [`世界8の魔獣を${n8}種類倒そう`, `世界8 ${c8}/${n8}　封印 ${s8}/3`];
       if (s8 < 3) return k8 > s8 ? ['封印の鍵で、鎖の封印を解こう', `封印 ${s8}/3　鍵 ${k8 - s8}本　荒野・城下町・尖塔`] : ['3つの鎖の封印を解こう', `封印 ${s8}/3　鍵は封印を守る番人の魔獣が持っている`];
       return ['鎖の大橋の門へ', `${n8}種類と封印3つがそろった！ 嘆きの尖塔の西`];
     }
@@ -310,7 +311,7 @@ async function finaTalk(w) {
     '捕獲の評価がSだと、はじめから覚えている技が増えるの。金色の帯をねらってね！',
     '噴水の水を調べると、魔獣たちが元気になるよ。',
   ];
-  if (!F.rootGate) return w.hud.talk(await fina([`根の門まで、あと${Math.max(0, DB.bal.rootGateSpecies - n)}種！`, tips[Math.floor(Math.random() * tips.length)]]));
+  if (!F.rootGate) return w.hud.talk(await fina([`根の門まで、あと${Math.max(0, DB.bal.rootGateSpecies - worldBeatenCount(1))}種！ 世界1の魔獣を倒すと数えられるよ。`, tips[Math.floor(Math.random() * tips.length)]]));
   if (!F.bossDefeated) return w.hud.talk(await fina(['根の門が開いたんだね！ 大樹の広場には、花冠の獅子王が眠ってる……。', 'HPが半分を切ると、花粉で回復を始めるみたい。光るルーンを攻撃して止めてね！']));
   if (!F.hints.goldIntro) return w.hud.talk(await fina(['獅子王に勝つなんて、すごいよ！ 世界2の門の封印もとけたね。', 'それとね、北西の魔獣工房が開いたんだって！ 親方のゴルドさん、ちょっとこわそうだけど、魔獣の話になるとやさしいんだ。']));
   const w2tips = [
@@ -424,7 +425,7 @@ async function totsuLesson(w) {
       await w.hud.talk(await fina([
         '1凸、おめでとう！ 凸は最大1000まで。100凸、500凸、1000凸で見た目も変わるんだって！',
         'これで基本はおしまい！ わからなくなったら、メニューの「あそびかた」を見てね。',
-        '世界1で5種類の魔獣を捕まえると、奥の根の門が開くよ。花冠の獅子王が待ってる……がんばってね！',
+        '世界1で5種類の魔獣を倒すと、奥の根の門が開くよ。花冠の獅子王が待ってる……がんばってね！',
       ]));
       w.hud.showSkip(false);
       refreshQuest(w);

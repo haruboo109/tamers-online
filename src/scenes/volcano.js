@@ -120,7 +120,7 @@ export class VolcanoScene extends FieldScene {
     await this.hud.talk([
       '熱い風が頬をなでる。足もとの灰が、雪のようにさらさらと舞った。',
       'ここは世界2「ヴァルカ火山」。北西の火口のてっぺんに、熔岩の鎧竜が眠っているという。',
-      `火口の大扉を開けるには、世界2の魔獣を${this.W.doorSpecies || 5}種類捕まえて、坑道の3つの炉から火種を集めること。`,
+      `火口の大扉を開けるには、世界2の魔獣を${this.W.doorSpecies || 5}種類倒して、坑道の3つの炉から火種を集めること。`,
       '溶岩の川は飛び石でしか渡れない。ときどき山が噴火するから、赤い円に気をつけよう。温泉につかると、魔獣たちが元気になる。',
     ]);
     this.setGoal(new THREE.Vector3(this.pts.forest[0], 0, this.pts.forest[2]), '黒曜の林');
@@ -280,7 +280,7 @@ export class VolcanoScene extends FieldScene {
   }
 
   // ---------------------------------------------------------------- 炉の火種と大扉
-  w2Caught() { return worldSpecies(2).filter((id) => DB.species[id].kind !== 'boss' && S.dex[id]?.caught).length; }
+  w2Caught() { return this.beatenIn(2); }   // 倒した種類（捕まえた種もふくむ）
   embersN() { return (S.flags.w2forges || []).filter(Boolean).length; }
   doorReady() { return this.w2Caught() >= (this.W.doorSpecies || 5) && this.embersN() >= 3; }
 
@@ -306,7 +306,7 @@ export class VolcanoScene extends FieldScene {
     if (S.flags.w2door) return;
     if (this.doorReady()) { this.openDoor(); return; }
     if (byTalk) this.hud.talk(['黒い石の大扉。三つのくぼみが、火を待つように冷たく口を開けている。',
-      `「${KANJI_NUM[this.W.doorSpecies || 5]}の火の魂と、三つの炉の火をそろえし者に、扉は開かれん」……捕まえた世界2の魔獣 ${this.w2Caught()}/${this.W.doorSpecies || 5}、炉の火種 ${this.embersN()}/3`]);
+      `「${KANJI_NUM[this.W.doorSpecies || 5]}の火の魂と、三つの炉の火をそろえし者に、扉は開かれん」……倒した世界2の魔獣 ${this.w2Caught()}/${this.W.doorSpecies || 5}、炉の火種 ${this.embersN()}/3`]);
   }
 
   async openDoor() {
@@ -543,10 +543,14 @@ export class VolcanoScene extends FieldScene {
       save();
       setTimeout(() => this.hud.hint('ヴァルカ火山の魔獣を<b>ぜんぶ</b>捕まえた！ 記念に<b>熔岩ランタン</b>を5つもらった（称号「溶岩を渡る者」）', 6), 3200);
     }
+    this.speciesHint();
+  }
+  /** 扉に要る種類がそろったら知らせる（捕まえたとき・野生を倒したとき） */
+  speciesHint() {
     const need = this.W.doorSpecies || 5;
     if (this.w2Caught() >= need && !S.flags.hints.w2gate) {
       S.flags.hints.w2gate = true;
-      setTimeout(() => this.hud.hint(this.embersN() >= 3 ? `${need}種類そろった！ <b>火口の大扉</b>が開くはず…` : `世界2の魔獣が${need}種類そろった！ あとは<b>坑道の炉の火種</b>（${this.embersN()}/3）`, 5), 2500);
+      setTimeout(() => this.hud.hint(this.embersN() >= 3 ? `${need}種類そろった！ <b>火口の大扉</b>が開くはず…` : `世界2の魔獣を${need}種類倒した！ あとは<b>坑道の炉の火種</b>（${this.embersN()}/3）`, 5), 2500);
     }
   }
 
