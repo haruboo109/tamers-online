@@ -1,5 +1,5 @@
 // レイド「天の大祭壇」（段階G・版7.2でよける箱の戦いに）：週ごとに入れかわる伝説の魔獣に、20人で挑む
-//   ・戦いは CoopBattle（src/game/duel_coop.js）：みんなで同じ攻撃をよけ、HPが残った人だけが攻撃。HP0は1ラウンド休んで HP30% でもどる。
+//   ・戦いは CoopBattle（src/game/duel_coop.js）：みんなで同じ攻撃をよけ、HPが残った人だけが攻撃。HP0になった人は もどらず観戦（版7.5）。
 //     全員が同時にたおれる、または duel.coopRounds（15）ラウンドでしずめられなければ負け
 //   ・ボスの体力（RAID[boss].pool）は部屋の全員で共有する。それぞれの画面で与えたダメージの合計を、1秒ごとに bus 'raid.<部屋>' で知らせ合う。
 //     共有の体力＝最大 −（自分の魔獣のダメージ ＋ AIの仲間と観客席のダメージ×k ＋ ほかの人の合計）。
@@ -214,7 +214,7 @@ export class RaidScene extends WorldScene {
       crewLine(this.team),
       `舞台のふちには、ほかに${N - 1 - CLOSE}人の魔獣使い${this.crowd.some((c) => c.real) ? '（部屋の仲間をふくむ）' : ''}。みんなで同じ攻撃をよけて、1体のボスの体力をけずる。${DB.bal.duel.coopRounds}ラウンドのうちにしずめよう。`,
       I.tip,
-      'HPがなくなったら1ラウンド休んで、HP30%でもどる。評価は20人の中の貢献の順位。ボス本体は、与えたダメージの多い順に、その割合の確率で1人だけがゲットできる。',
+      'HPが一度でもなくなったら、もうもどれない（あとは観戦）。評価は20人の中の貢献の順位。ボス本体は、与えたダメージの多い順に、その割合の確率で1人だけがゲットできる。',
     ]);
     this.bossIntro();
   }
@@ -403,7 +403,7 @@ export class RaidScene extends WorldScene {
   }
   onAiAllyDown(b, f) {
     const T = this.team.find((t) => t.f === f);
-    if (T) { this.hud.toast(`${T.name}の${monName(T.mon)}がたおれた…（1ラウンド休んでもどる）`, 2); T.tamer.once('fist'); }
+    if (T) { this.hud.toast(`${T.name}の${monName(T.mon)}がたおれた…`, 2); T.tamer.once('fist'); }
   }
 
   // ---------------------------------------------------------------- 順位と表示

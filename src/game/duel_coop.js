@@ -1,8 +1,8 @@
 // マルチボス・レイド（版7.2〜）：みんなで同じ攻撃（スキルチェック）をよける。
 //   ・ラウンドごとに、ボスの攻撃を全員でよける（自分は箱の中で灯を動かす。仲間の魔獣使いは腕前から当たった数を決める）
 //   ・よけきって HP が残っている人だけが攻撃できる（自分は「こうげき」。仲間は自動）
-//   ・HP が0になった人は、マルチボスでは もどらない（版7.5：そのあとは観戦。noRevive）。
-//     レイド（pool あり）は、つぎの1ラウンドは休み、そのあと HP30% でもどる（duel.reviveHp）
+//   ・HP が0になった人は、マルチボスでもレイドでも もどらない（版7.5：そのあとは観戦。noRevive）。
+//     opt.noRevive:false のときだけ、前のように つぎの1ラウンドは休み、そのあと HP30% でもどる（duel.reviveHp）
 //   ・全員が同時にたおれる、または duel.coopRounds（15）ラウンドで倒せなければ負け。倒したら参加した全員の勝ち
 //   ・ボスの体力は「参加者みんなの1ラウンドの攻撃 × duel.coopTarget」（レイドは pool で決めて渡す）
 //   仲間（crew）は場面の team の記録をそのまま使う（{ name, mon, role, real }）。戦いの仲間の様子は crew.f に入れる。
@@ -44,12 +44,12 @@ export class CoopBattle extends Battle {
       f.maxHp = f.hp = Math.max(100, Math.round((this.myRoundDmg() + ai) * (opt.target || D.coopTarget || 8) * (D.foeK || 1)));
     }
     this.meDown = false; this.meRest = 0; this.everDown = false;
-    // 版7.5：マルチボスは一度HPがなくなったら もどらない（観戦）。レイドは前のまま（1ラウンド休んでもどる）
-    this.noRevive = opt.noRevive ?? !opt.pool;
-    // もどれないかわりに、マルチボスはHP満タンで始まる（弱ったまま来ても、1ラウンド目から観戦にならないように）
+    // 版7.5：マルチボスもレイドも、一度HPがなくなったら もどらない（観戦）
+    this.noRevive = opt.noRevive ?? true;
+    // もどれないかわりに、HP満タンで始まる（弱ったまま来ても、1ラウンド目から観戦にならないように）
     if (this.noRevive) this.teamHp = this.teamMax;
   }
-  /** たおれた人の札（マルチボス：観戦・たおれた／レイド：休み） */
+  /** たおれた人の札（もどらない：観戦・たおれた／もどる：休み） */
   downTag(me) { return this.noRevive ? (me ? '観戦' : 'たおれた') : '休み'; }
   makePart(c, i) {
     const st = calcStats(c.mon), sp = DB.species[c.mon.species];
@@ -135,7 +135,8 @@ export class CoopBattle extends Battle {
     if (this.over) return;
     this.simulateAis();
     this.refreshSide();
-    if (this.meDown && this.parts.every((p) => p.down)) {
+    // レイドは舞台のふちの人たち（coopCrowd）がまだ戦っているので、まわりがみんなたおれても観戦をつづける
+    if (this.meDown && this.parts.every((p) => p.down) && !this.w.coopCrowd) {
       this.view.setMsg('みんな たおれてしまった…', 'lose');
       this.view.setTurn('wait');
       this.setPhase('lose');
