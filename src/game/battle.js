@@ -37,9 +37,11 @@ export class Foe {
     const keeper = b.kind === 'arena' && b.tamer?.keeper;   // 闘技場の門番は体力と力が多め
     const hk = b.kind === 'pvp' ? D.pvpHp : b.kind === 'arena' ? (keeper ? D.keeperHp || D.tamerHp : D.tamerHp) : this.isBoss ? (b.coop ? D.coopBossHp : D.bossHp + (D.bossHpW || 0) * wn) : D.wildHp;
     const size = b.kind === 'pvp' || b.coop ? 1 : SIZE_K[clamp(b.team.length, 1, 3)];
-    this.maxHp = Math.max(1, Math.round(st.hp * hk * size * (b.opt.enemyHpMult || 1)));
+    // 版7.5：野生・ボス・マルチボスは体力と攻撃力を duel.foeK 倍（レイド・闘技場・対戦・チュートリアルはそのまま）
+    const fk = (b.kind === 'wild' || b.kind === 'boss') && !b.opt.pool && !b.tutorial ? (D.foeK || 1) : 1;
+    this.maxHp = Math.max(1, Math.round(st.hp * hk * size * fk * (b.opt.enemyHpMult || 1)));
     this.hp = this.maxHp;
-    this.atk = st.atk * (this.isBoss ? D.bossAtk : keeper ? D.keeperAtk || D.enemyAtk : D.enemyAtk) * size * (b.opt.enemyAtkMult || 1);
+    this.atk = st.atk * (this.isBoss ? D.bossAtk : keeper ? D.keeperAtk || D.enemyAtk : D.enemyAtk) * size * fk * (b.opt.enemyAtkMult || 1);
     this.flags = {}; this.state = 'free';
     this.defeated = false; this.fled = false; this.captured = false;
     this.skipTurns = 0; this.slowTurns = 0; this.nextSkill = null;
@@ -144,7 +146,7 @@ export class Battle {
       if (ES.dmg) E0.hp = Math.max(1, Math.round(E0.hp - E0.maxHp * ES.dmg));
       if (ES.status === 'para' || ES.status === 'freeze') E0.slowTurns = 1;
       if (ES.status === 'sleep') { E0.skipTurns = 1; E0.skipLabel = 'ねむっている'; }
-      if (ES.calm) { E0.flags.calm = true; E0.skipTurns = 1; E0.skipLabel = '夢中で食べている'; }
+      if (ES.calm) { E0.flags.calm = true; E0.skipTurns = 1; E0.skipLabel = ES.skipLabel || '夢中で食べている'; }
       if (ES.buff && ES.buff.atk) E0.atk *= 1 + ES.buff.atk;
       this.view.setEnemyHp(E0.hp, E0.maxHp, true);
       setTimeout(() => this.view && this.view.num('enemy', ES.label || '罠にかかっている！', 'word'), 400);
@@ -169,7 +171,13 @@ export class Battle {
   // ---------------------------------------------------------------- 毎フレーム
   update(dt, mv, busy) {
     if (!this.view) return;
-    this.view.update(dt);
+    if (!Number.isFinite(dt) || dt < 0) dt = 1 / 60;
+    try { this.view.update(dt); } catch (e) { if (!this._verr) { this._verr = true; console.error('[battle] view', e); } }
+    // 版7.5：会話の箱が出ていないのに「会話中」のままだと戦いが止まってしまうので、1秒でもとにもどす
+    if (busy && this.w.hud && this.w.hud.talking && !this.w.cinema && !this.w.menuOpen && !document.querySelector('#ui > .talk')) {
+      this._talkStuck = (this._talkStuck || 0) + dt;
+      if (this._talkStuck > 1) { this.w.hud._talking = 0; this._talkStuck = 0; busy = false; }
+    } else this._talkStuck = 0;
     const P = this.phase;
     if (!this.over && !(busy || this.paused)) {
       P.t += dt;
@@ -189,7 +197,8 @@ export class Battle {
       } catch (e) { this.recover(P, e); }
     }
     const dodging = this.phase.name === 'dodge';
-    this.view.drawBox(dodging ? this.field : null, { hideSoul: this.soulHidden });
+    // 止まっているあいだ（会話・メニュー）は灯を点滅させない（当たった直後に止まると、灯が消えて見える）
+    try { this.view.drawBox(dodging ? this.field : null, { hideSoul: this.soulHidden, still: busy || this.paused }); } catch (e) { if (!this._derr) { this._derr = true; console.error('[battle] draw', e); } }
     // 状態の札（ひえ・しびれ…）
     const chips = [];
     if (this.slowBase > 0) chips.push(['ひえ', '#9fe6ff']);

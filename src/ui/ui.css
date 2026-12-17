@@ -1035,7 +1035,8 @@ body.in-duel .floats { display: none; }
 .duel .d-round { position: absolute; right: calc(1.2em + var(--sar)); top: calc(1em + var(--sat)); font-weight: 900; font-size: .9em; opacity: .8; }
 .duel .d-msg { position: absolute; left: 50%; top: 37%; transform: translate(-50%, -140%); background: rgba(0, 0, 0, .72); padding: .2em 1em; border-radius: 1em; font-weight: 900; white-space: nowrap; font-size: 1.02em; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .duel .d-msg.m-enemy { color: #ffb8ad; } .duel .d-msg.m-player { color: #ffe27a; } .duel .d-msg.m-win { color: #9dffc8; } .duel .d-msg.m-lose { color: #ff8a8a; }
-.duel .d-boxw { position: absolute; left: 50%; top: 37%; transform: translateX(-50%); width: min(50vw, 60vh); aspect-ratio: 2 / 1; border: 4px solid #cfcfcf; border-radius: 3px; box-shadow: 0 0 0 2px #000; transition: border-color .2s, box-shadow .2s; }
+/* 版7.5：箱の枠は transform も transition も使わない（iPad の Safari で、そのあと箱の絵が描き直されなくなる恐れ）。まん中寄せは margin で */
+.duel .d-boxw { position: absolute; left: 0; right: 0; margin: 0 auto; top: 37%; width: min(50vw, 60vh); aspect-ratio: 2 / 1; border: 4px solid #cfcfcf; border-radius: 3px; box-shadow: 0 0 0 2px #000; }
 .duel.t-enemy .d-boxw { border-color: #fff; box-shadow: 0 0 0 2px #000, 0 0 1.2em rgba(255, 255, 255, .35); }
 .duel.t-player .d-boxw { border-color: #6a6a6a; }
 .duel .d-boxw.d-hit { border-color: #ff6a5a; }   /* 版7.4：枠の transform のゆれはやめた（iPad で箱の絵が止まることがあった）。ゆれは箱の絵の中で描く */

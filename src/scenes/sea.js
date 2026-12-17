@@ -640,7 +640,7 @@ export class SeaScene extends FieldScene {
   }
 
   async startBattle(wls, opt = {}) {
-    if (this.swimming) return;
+    if (this.swimming) { this.hud.hint('泳いでいるあいだは戦えない……。<b>足のつく所</b>まで行こう', 2.6); return; }
     for (const wl of wls) {
       wl.actor.yOffset = 0; wl.hidden = false; wl.actor.obj.visible = true;
       if (wl.pot != null) this.freePot(wl);
@@ -650,7 +650,8 @@ export class SeaScene extends FieldScene {
   }
   trapStartFor(wl) {
     if (wl.window > 0) return { enemyStart: { status: 'stun', dur: 2.2, label: wl.sp.behavior === 'puff' ? 'しぼんだばかりで動けない！' : '城から出たばかり！' } };
-    if (wl.state === 'near') return { enemyStart: { calm: true, label: '口笛にごきげん！' } };
+    if (wl.state === 'near') return { enemyStart: { calm: true, label: '口笛にごきげん！', skipLabel: '口笛に聞きほれている' } };
+    if (wl.state === 'out' && wl.sp.behavior === 'pot_hide') return { enemyStart: { calm: true, label: 'ガラス玉にごきげん！', skipLabel: 'ガラス玉に見とれている' } };
     return super.trapStartFor(wl);
   }
   despawn(wl) { this.freePot(wl); super.despawn(wl); }
@@ -885,6 +886,9 @@ export class SeaScene extends FieldScene {
         if (d < 20 && this.hintOnce('pot_tide')) this.hud.hint('潮が満ちて、スミダコが壺から出てきた！', 3);
         return false;
       }
+      // 版7.5：壺のすぐそばまで来たら「戦う」で引っぱり出せる（ガラス玉がなくても戦える）
+      wl.noEngage = !(d < 3.4 && !this.swimming);
+      if (!wl.noEngage && this.hintOnce('pot_pull')) this.hud.hint('壺のそばで<b>「戦う」</b>を押すと、スミダコを引っぱり出して戦える！（<b>ガラス玉</b>を持って立ち止まると、ごきげんで出てくる）', 4.5);
       if (running && d < 6) { if (this.hintOnce('pot_run')) this.hud.hint('壺の中で何かがびくっと動いた……。<b>そっと</b>近づこう', 3); return true; }
       if (itemCount('glassball') > 0 && d < 7 && this.stillT > 1.6) {
         wl.state = 'out'; wl.t = 12; wl.noEngage = false; a.lockT = 0;
@@ -894,7 +898,7 @@ export class SeaScene extends FieldScene {
         if (this.hintOnce('pot_out')) this.hud.hint('ガラス玉の光に、スミダコが足をのばして出てきた！ いまなら戦える', 3.5);
         return true;
       }
-      if (d < 8 && this.hintOnce('pot')) this.hud.hint('壺から足が1本のぞいている……。光る物が好きらしい（<b>ガラス玉</b>を持って、壺のそばで立ち止まろう）', 5);
+      if (d < 8 && this.hintOnce('pot')) this.hud.hint('壺から足が1本のぞいている……。光る物が好きらしい（<b>ガラス玉</b>を持って、壺のそばで立ち止まろう。すぐそばで「戦う」を押せば引っぱり出せる）', 5);
       return true;
     }
     if (wl.state === 'out') {

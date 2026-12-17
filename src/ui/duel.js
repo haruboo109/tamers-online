@@ -390,22 +390,27 @@ export class DuelView {
 
   // ---------------------------------------------------------------- 箱の中を描く
   drawBox(f, extra = {}) {
-    const cv = this.box, g = this.g;
-    if (!cv.width) return;
+    const cv = this.box;
+    // 版7.5：iPad の Safari は、メモリが足りなくなると 2D の絵（canvas）をこわすことがある。こわれていたら作り直す
+    if (!this.g || (this.g.isContextLost && this.g.isContextLost())) this.remakeBox();
+    const g = this.g;
+    if (!g || !cv.width) return;
     const W = cv.width, H = cv.height, k = W / BOX.W;
     g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.setLineDash([]);
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     const T = this.time || 0;
     // 当たったときのゆれ（箱の中身だけをずらす）
     let sx = 0;
     if (this.boxShake > 0) { const s = this.boxShake / 0.3; sx = Math.sin(this.boxShake * 70) * 6 * s; }
+    if (!Number.isFinite(sx)) sx = 0;
     g.setTransform(k, 0, 0, k, sx * k, 0);
     if (f && f.pattern) {
-      // 予告（ビーム・爆弾・柱）を先に、弾をあとに
-      for (const b of f.bullets) drawBullet(g, b, T, true);
-      for (const b of f.bullets) drawBullet(g, b, T, false);
+      // 予告（ビーム・爆弾・柱）を先に、弾をあとに。1つの弾の描き方でエラーが出ても、ほかの弾と灯は描く
+      for (const pass of [true, false]) for (const b of f.bullets) { try { drawBullet(g, b, T, pass); } catch (e) { g.globalAlpha = 1; g.setLineDash([]); } }
     }
-    const S = f ? f.soul : { x: BOX.W / 2, y: BOX.H * 0.72, r: 6 };
+    const S0 = f ? f.soul : null;
+    const S = S0 && Number.isFinite(S0.x) && Number.isFinite(S0.y) ? S0 : { x: BOX.W / 2, y: BOX.H * 0.72, r: 6 };
     // 暗さ（地底洞・目くらまし）：灯のまわりだけ見える
     const dark = f ? Math.max(f.dark || 0, f.eff && f.eff.blind > 0 ? 55 : 0) : 0;
     if (dark && f && f.pattern) {
@@ -414,11 +419,22 @@ export class DuelView {
       g.fillStyle = gr; g.fillRect(0, 0, BOX.W, BOX.H);
       // 予告だけはうすく見える
       g.globalAlpha = 0.35;
-      for (const b of f.bullets) if (b.t === 'beam' || b.t === 'zone') drawBullet(g, b, T, true);
+      for (const b of f.bullets) if (b.t === 'beam' || b.t === 'zone') { try { drawBullet(g, b, T, true); } catch (e) { g.setLineDash([]); } }
       g.globalAlpha = 1;
     }
-    if (!extra.hideSoul) drawSoul(g, S, T, f ? f.iframe > 0 : false, f ? f.eff : null);
+    g.globalAlpha = 1;
+    if (!extra.hideSoul) drawSoul(g, S, T, f && !extra.still ? f.iframe > 0 : false, f ? f.eff : null);
     g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  /** 箱の絵（canvas）を新しく作り直す（こわれたとき） */
+  remakeBox() {
+    const old = this.box;
+    const cv = h('canvas', { class: 'd-box' });
+    cv.width = old.width; cv.height = old.height;
+    if (old.parentNode) old.parentNode.replaceChild(cv, old);
+    this.box = cv;
+    this.g = cv.getContext('2d');
+    this._remade = (this._remade || 0) + 1;
   }
 
   dispose() {

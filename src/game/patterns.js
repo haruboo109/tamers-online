@@ -87,12 +87,16 @@ export class DodgeField {
 
   update(dt, mv) {
     if (!this.pattern) return;
+    // 版7.5：おかしな数（NaN）が1回でも入ると、灯も弾も見えなくなったまま進まなくなるので、ここで止める
+    if (!Number.isFinite(dt) || dt < 0) dt = 1 / 60;
+    if (!Number.isFinite(this.t)) this.t = 0;
     this.t += dt;
     const S = this.soul, E = this.eff;
-    for (const k in E) if (E[k] > 0) E[k] = Math.max(0, E[k] - dt);
+    for (const k in E) if (!(E[k] > 0)) E[k] = 0; else E[k] = Math.max(0, E[k] - dt);
+    if (!Number.isFinite(this.iframe)) this.iframe = 0;
     if (this.iframe > 0) this.iframe -= dt;
     // 灯を動かす（しびれ＝止まる・まどわし＝左右が逆・ひえ＝遅い）
-    let mx = mv ? mv.x : 0, my = mv ? -mv.y : 0;
+    let mx = mv && Number.isFinite(mv.x) ? mv.x : 0, my = mv && Number.isFinite(mv.y) ? -mv.y : 0;
     if (E.confuse > 0) { mx = -mx; my = -my; }
     let sp = this.speed * (1 - Math.max(this.slowBase, E.slow > 0 ? 0.45 : 0));
     if (E.stun > 0) sp = 0;
@@ -100,11 +104,17 @@ export class DodgeField {
     if (this.pull) { const dx = this.pull.x - S.x, dy = this.pull.y - S.y, l = Math.hypot(dx, dy) || 1; S.vx += dx / l * this.pull.f; S.vy += dy / l * this.pull.f; }
     S.x = clamp(S.x + S.vx * dt, S.r + 2, this.W - S.r - 2);
     S.y = clamp(S.y + S.vy * dt, S.r + 2, this.H - S.r - 2);
-    if (this.t < this.dur) { this.pattern.update(dt); this.keepAlive(); }
-    // 弾を動かす
+    if (!Number.isFinite(S.x) || !Number.isFinite(S.y)) { S.x = this.W / 2; S.y = this.H * 0.72; S.vx = S.vy = 0; }
+    if (this.t < this.dur) {
+      // 形の動きでエラーが出ても、弾の動き・当たり・時間は進める（攻撃が止まったままにならないように）
+      try { this.pattern.update(dt); } catch (e) { if (!this._perr) { this._perr = true; console.error('[dodge] pattern', e); } }
+      this.keepAlive();
+    }
+    // 弾を動かす（数がおかしくなった弾は消す）
+    this.bullets = this.bullets.filter((b) => Number.isFinite(b.x ?? b.x1) && Number.isFinite(b.y ?? b.y1));
     for (const b of this.bullets) {
       b.age += dt;
-      if (b.update) b.update(b, dt, this);
+      if (b.update) { try { b.update(b, dt, this); } catch (e) { b.dead = true; } }
       if (b.vx || b.vy) { b.x += (b.vx || 0) * dt; b.y += (b.vy || 0) * dt; }
       if (b.ax || b.ay) { b.vx += (b.ax || 0) * dt; b.vy += (b.ay || 0) * dt; }
       if (b.homing && b.age < (b.homeT || 1.2)) {

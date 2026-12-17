@@ -126,7 +126,7 @@ export class RaftScene extends WorldScene {
     await this.makeTeam(role);
     await this.hud.talk([
       crewLine(this.team),
-      'みんなで同じ攻撃（白い箱の弾）をよけて、よけきった人だけが攻撃できる。HPがなくなったら1ラウンド休んで、HP30%でもどるよ。' + DB.bal.duel.coopRounds + 'ラウンドのうちに倒そう！',
+      'みんなで同じ攻撃（白い箱の弾）をよけて、よけきった人だけが攻撃できる。HPが一度でもなくなったら、もうもどれない（あとは観戦）。' + DB.bal.duel.coopRounds + 'ラウンドのうちに倒そう！',
     ]);
     this.beastIntro();
   }
@@ -158,11 +158,13 @@ export class RaftScene extends WorldScene {
     document.body.classList.add('letterbox');
     let t = 0;
     const C = new THREE.Vector3(BOSS_AT.x, this.L.deck, BOSS_AT.z);
+    // 版7.5：いかだのまん中の帆（x ±2.4・z≒0 の板）が前に来ないように、ななめ横の低い所から写す。
+    //   はじめは大シャチが跳び出す沖（z −12 あたり）を見て、跳び上がったら大シャチの顔へ
     this.cineUpdate = (dt) => {
       t += dt;
-      const a = Math.min(1, t / 4);
-      this.camera.position.set(C.x + Math.sin(0.6 - a * 0.6) * 15, C.y + 3.0 + a * 1.5, C.z + 12 + Math.cos(0.6 - a * 0.6) * 3);
-      this.camera.lookAt(C.x, C.y + 2.0, C.z - 4 + a * 4);
+      const a = Math.min(1, t / 4), e = a * a * (3 - 2 * a);
+      this.camera.position.set(C.x + 10 - e * 3.8, C.y + 2.2 - e * 0.2, C.z + 5 + e * 1.2);
+      this.camera.lookAt(C.x, C.y + 1.2 - e * 0.7, C.z - 10 + e * 10);
     };
     audio.bgm(null);
     audio.sfx('wave');

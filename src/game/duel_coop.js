@@ -1,7 +1,8 @@
 // マルチボス・レイド（版7.2〜）：みんなで同じ攻撃（スキルチェック）をよける。
 //   ・ラウンドごとに、ボスの攻撃を全員でよける（自分は箱の中で灯を動かす。仲間の魔獣使いは腕前から当たった数を決める）
 //   ・よけきって HP が残っている人だけが攻撃できる（自分は「こうげき」。仲間は自動）
-//   ・HP が0になった人は、つぎの1ラウンドは休み、そのあと HP30% でもどる（duel.reviveHp）
+//   ・HP が0になった人は、マルチボスでは もどらない（版7.5：そのあとは観戦。noRevive）。
+//     レイド（pool あり）は、つぎの1ラウンドは休み、そのあと HP30% でもどる（duel.reviveHp）
 //   ・全員が同時にたおれる、または duel.coopRounds（15）ラウンドで倒せなければ負け。倒したら参加した全員の勝ち
 //   ・ボスの体力は「参加者みんなの1ラウンドの攻撃 × duel.coopTarget」（レイドは pool で決めて渡す）
 //   仲間（crew）は場面の team の記録をそのまま使う（{ name, mon, role, real }）。戦いの仲間の様子は crew.f に入れる。
@@ -38,11 +39,18 @@ export class CoopBattle extends Battle {
     f.atk *= D.coopAtk || 1;
     if (opt.pool) f.maxHp = f.hp = Math.round(opt.pool);
     else {
+      // 版7.5：マルチボスの体力も duel.foeK 倍（攻撃力は Foe で foeK 倍になっている）
       const ai = this.parts.reduce((a, p) => a + p.dmg, 0);
-      f.maxHp = f.hp = Math.max(100, Math.round((this.myRoundDmg() + ai) * (opt.target || D.coopTarget || 8)));
+      f.maxHp = f.hp = Math.max(100, Math.round((this.myRoundDmg() + ai) * (opt.target || D.coopTarget || 8) * (D.foeK || 1)));
     }
     this.meDown = false; this.meRest = 0; this.everDown = false;
+    // 版7.5：マルチボスは一度HPがなくなったら もどらない（観戦）。レイドは前のまま（1ラウンド休んでもどる）
+    this.noRevive = opt.noRevive ?? !opt.pool;
+    // もどれないかわりに、マルチボスはHP満タンで始まる（弱ったまま来ても、1ラウンド目から観戦にならないように）
+    if (this.noRevive) this.teamHp = this.teamMax;
   }
+  /** たおれた人の札（マルチボス：観戦・たおれた／レイド：休み） */
+  downTag(me) { return this.noRevive ? (me ? '観戦' : 'たおれた') : '休み'; }
   makePart(c, i) {
     const st = calcStats(c.mon), sp = DB.species[c.mon.species];
     const role = coopRole(c.role), K = AI_K[role], D = DB.bal.duel;
@@ -65,8 +73,8 @@ export class CoopBattle extends Battle {
   }
   refreshSide() {
     if (!this.view) return;
-    const list = [{ name: S.player.name || 'あなた', hp: this.meDown ? 0 : this.teamRatio(), me: true, down: this.meDown, tag: this.meDown ? '休み' : '' }];
-    for (const p of this.parts) list.push({ name: p.name, hp: p.down ? 0 : p.hp / p.max, down: p.down, tag: p.down ? '休み' : (ROLE3[p.role] || {}).name || '' });
+    const list = [{ name: S.player.name || 'あなた', hp: this.meDown ? 0 : this.teamRatio(), me: true, down: this.meDown, tag: this.meDown ? this.downTag(true) : '' }];
+    for (const p of this.parts) list.push({ name: p.name, hp: p.down ? 0 : p.hp / p.max, down: p.down, tag: p.down ? this.downTag(false) : (ROLE3[p.role] || {}).name || '' });
     if (this.sideExtra) list.push(...this.sideExtra);          // レイド：観客席の人たち
     this.view.setSide(list, this.sideTitle || 'なかま');
   }
@@ -88,9 +96,9 @@ export class CoopBattle extends Battle {
     this.round++; this.stat.rounds++;
     this.view.setRound(this.round, `/ ${this.maxRounds}`);
     const D = DB.bal.duel;
-    // 休みが終わった人は HP30% でもどる
-    for (const p of this.parts) if (p.down && p.restUntil < this.round) { p.down = false; p.hp = Math.round(p.max * D.reviveHp); this.view.num('box', `${p.name}がもどった！`, 'word'); }
-    if (this.meDown && this.meRest < this.round) {
+    // 休みが終わった人は HP30% でもどる（レイドだけ。マルチボスは もどらない）
+    if (!this.noRevive) for (const p of this.parts) if (p.down && p.restUntil < this.round) { p.down = false; p.hp = Math.round(p.max * D.reviveHp); this.view.num('box', `${p.name}がもどった！`, 'word'); }
+    if (this.meDown && !this.noRevive && this.meRest < this.round) {
       this.meDown = false;
       this.teamHp = Math.round(this.teamMax * D.reviveHp);
       this.view.setTeamHp(this.teamHp, this.teamMax);
@@ -103,20 +111,21 @@ export class CoopBattle extends Battle {
     const sk = DB.skills[id] || DB.skills.basic1;
     this.spec = this.makeSpec(f, sk);
     if (this.w.coopSpec) this.w.coopSpec(this.spec, this);
-    this.view.setMsg(`${f.sp.name}の「${sk.name}」！${this.meDown ? '（あなたは休み）' : ''}`, 'enemy');
+    this.view.setMsg(`${f.sp.name}の「${sk.name}」！${this.meDown ? (this.noRevive ? '（あなたは観戦中）' : '（あなたは休み）') : ''}`, 'enemy');
     this.view.anim('enemy', sk.anim || 'attack1');
     this.view.setTurn('enemy');
     audio.sfx('growl', { pitch: f.sp.cry });
     this.setPhase(this.meDown ? 'rest' : 'announce');
   }
-  /** 自分のHPが0になった：このラウンドは攻撃できず、つぎのラウンドは休み */
+  /** 自分のHPが0になった：マルチボスはこのあと観戦（もどらない）。レイドはつぎのラウンドは休み */
   teamDown() {
     this.teamHp = 0;
     this.view.setTeamHp(0, this.teamMax);
-    this.meDown = true; this.everDown = true; this.meRest = this.round + 1;
+    this.meDown = true; this.everDown = true; this.meRest = this.noRevive ? Infinity : this.round + 1;
     this.dots = [];
+    if (this.noRevive) this.soulHidden = true;      // 観戦のあいだは箱の灯を出さない
     for (let i = 0; i < this.team.length; i++) this.view.anim(i, 'down', null);
-    this.view.setMsg('チームのHPがなくなった…（つぎのラウンドは休んで、そのあとHP30%でもどる）', 'lose');
+    this.view.setMsg(this.noRevive ? 'チームのHPがなくなった…（ここからは観戦。仲間を応援しよう）' : 'チームのHPがなくなった…（つぎのラウンドは休んで、そのあとHP30%でもどる）', 'lose');
     this.view.setTurn('wait');
     this.setPhase('downed');
   }
@@ -151,7 +160,7 @@ export class CoopBattle extends Battle {
       const per = hitDamage(f.atk, sp.pw || 1, p.cut) * elementMult(sp.el || 'none', p.sp.element);
       p.hp = Math.max(0, p.hp - Math.round(per * hits));
       if (p.hp <= 0) {
-        p.down = true; p.restUntil = this.round + 1;
+        p.down = true; p.restUntil = this.noRevive ? Infinity : this.round + 1;
         this.view.num('box', `${p.name}がたおれた…`, 'word');
         this.w.onAiAllyDown && this.w.onAiAllyDown(this, p);
       }

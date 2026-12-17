@@ -82,7 +82,7 @@ export class ForgeScene extends WorldScene {
     await this.makeTeam(role);
     await this.hud.talk([
       crewLine(this.team),
-      'みんなで同じ攻撃（白い箱の弾）をよけて、よけきった人だけが攻撃できる。HPがなくなったら1ラウンド休んで、HP30%でもどるよ。' + DB.bal.duel.coopRounds + 'ラウンドのうちに倒そう！',
+      'みんなで同じ攻撃（白い箱の弾）をよけて、よけきった人だけが攻撃できる。HPが一度でもなくなったら、もうもどれない（あとは観戦）。' + DB.bal.duel.coopRounds + 'ラウンドのうちに倒そう！',
     ]);
     this.giantIntro();
   }

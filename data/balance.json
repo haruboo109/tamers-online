@@ -3,7 +3,7 @@
   "exp": { "a": 8, "p": 1.42, "c": 30, "battle": 2 },
   "totsu": { "k": 0.12, "div": 8, "max": 1000, "milestones": [10, 50, 100, 500, 1000] },
   "element": { "strong": 1.5, "weak": 0.7 },
-  "shinyRate": 512,
+  "shinyRate": 100,
   "shinyPower": 2,
   "mutationRate": 2048,
   "hueRange": 14,
@@ -22,7 +22,7 @@
   "boxMax": 200,
   "wildMax": 13,
   "duel": {
-    "wildHp": 1.3, "bossHp": 2.3, "bossHpW": 0.12, "tamerHp": 1.25, "keeperHp": 1.7, "keeperAtk": 1.45, "pvpHp": 1, "coopBossHp": 1,
+    "wildHp": 1.3, "bossHp": 2.3, "bossHpW": 0.12, "tamerHp": 1.25, "keeperHp": 1.7, "keeperAtk": 1.45, "pvpHp": 1, "coopBossHp": 1, "foeK": 1.2,
     "hitK": 0.4, "enemyAtk": 1.15, "bossAtk": 1.05, "atkK": 0.8, "pwMax": 1.35,
     "tankCut": 0.15, "tankCutMax": 0.4,
     "healK": 0.6, "healerAtk": 0,
