@@ -98,10 +98,10 @@ export class TownScene extends WorldScene {
     return y;
   }
 
-  /** 行ける世界：世界1と、前の世界のボスを倒した世界（いまは世界7まで） */
-  gateOpen(w) { return w === 1 || (w === 2 && (bossBeaten(1) || S.flags.world2Gate)) || (w >= 3 && w <= 7 && bossBeaten(w - 1)); }
-  /** 封印はとけたが、まだ制作中の世界（世界7のボスを倒すと世界8） */
-  gateSoon(w) { return w === 8 && bossBeaten(7); }
+  /** 行ける世界：世界1と、前の世界のボスを倒した世界（世界8まで。版7.5 で世界8が「制作中」のままだったのを直した） */
+  gateOpen(w) { return w === 1 || (w === 2 && (bossBeaten(1) || S.flags.world2Gate)) || (w >= 3 && w <= 8 && bossBeaten(w - 1)); }
+  /** 封印はとけたが、まだ制作中の世界（いまはない。8つの世界はすべてできている） */
+  gateSoon(w) { return false; }
   updateGates() {
     for (const g of this.town.gates) {
       const w = g.def.world;
