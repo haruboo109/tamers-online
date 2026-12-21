@@ -24,6 +24,9 @@ import { bigWord, banner, flashScreen } from '../ui/hud.js';
 import { rand, wait, angleDiff } from '../core/util.js';
 import { go } from '../main.js';
 
+// 版7.6：ラスボスの「蝕の門」（嘆きの尖塔の台・高さ6。鎖の大橋への道の南。正面は北東＝道と浄火台から見える向き）
+const FGATE = { x: -1.5, z: -53.5, yaw: 2.36 };
+
 let layoutP = null;
 const getLayout = () => (layoutP ||= fetch('worlds/world8/layout.json', { cache: 'no-cache' }).then((r) => r.json()));
 const STEEP = 1.3;            // これより急な上り坂は登れない（岩山・尖塔のがけ）
@@ -116,7 +119,7 @@ export class AbyssScene extends FieldScene {
     this.hud.plate.appendChild(this.kegBadge);
     const ui = document.getElementById('ui');
     this.kegVig = document.createElement('div');
-    this.kegVig.className = 'kegarevig';
+    this.kegVig.className = 'kegarevig pass';   // 画面いっぱいなので指を通す（pass。ui.css の #ui > .kegarevig も）
     ui.insertBefore(this.kegVig, ui.firstChild);
     this.makePureButton();
     this.miniBg = '#2a1e34';
@@ -124,6 +127,9 @@ export class AbyssScene extends FieldScene {
     let sp = L.points.spawn, rot = L.points.spawnRot;
     const startRest = params.from === 'rest' && this.rests.find((r) => r.id === params.rest);
     if (startRest) { sp = startRest.spawn; rot = startRest.rot || 0; }
+    // 版7.6：ラスボスの「蝕の神殿」からもどったときは、蝕の門の前に出る
+    const fromFinale = params.from === 'finale';
+    if (fromFinale) { const fx = Math.sin(FGATE.yaw), fz = Math.cos(FGATE.yaw); sp = [FGATE.x + fx * 3.4, 0, FGATE.z + fz * 3.4]; rot = FGATE.yaw; }
     this.player.setPos(sp[0], sp[2], this);
     this.player.face(rot, true);
     this.placePartner();
@@ -149,13 +155,21 @@ export class AbyssScene extends FieldScene {
     audio.bgm(this.bgmNow);
     this.onWeather = (w) => this.weatherHint(w);
     this.bossState = 'none';
-    if (!F.boss8Caught) this.spawnBoss();
+    this.spawnBoss();   // 版7.6：捕まえたあとも、また出てくる（再挑戦できる）
     this.spawnGuardians();
+    this.setupFinaleGate();
     refreshQuest(this);
     if (params.from === 'gate') { this.fx.pillar(this.warpPos, { color: 0xc8a0ff, height: 9, radius: 2.4, life: 1.6 }); audio.sfx('warp'); }
+    if (fromFinale) { this.fx.pillar(this.player.pos.clone(), { color: 0xc8a0ff, height: 7, radius: 1.6, life: 1.4 }); audio.sfx('warp'); }
     if (startRest) { this.fx.pillar(this.player.pos.clone(), { color: 0xffe0a0, height: 7, radius: 1.4, life: 1.4 }); audio.sfx('warp'); }
     setTimeout(() => this.areaBanner(), 900);
     if (!F.w8intro) setTimeout(() => this.introTalk(), 2600);
+    // 版7.6：前の版で魔竜王をたおした人にも、蝕の門が開いたことを1回だけ知らせる
+    else if (bossBeaten(8) && !F.finaleNotice && !fromFinale) setTimeout(() => {
+      if (!this.scene || this.battle || this.cinema) return;
+      F.finaleNotice = true; save();
+      this.hud.talk(['──嘆きの尖塔の台に、黒い太陽の形をした「蝕の門」が開いている……！', '（ラスボスとの戦い。地図の「蝕の門」から、ひとっとびで行ける）']);
+    }, 3400);
   }
 
   areaBanner() { banner('世界8', 'ネザリアの魔界', 2.6); }
@@ -405,6 +419,43 @@ export class AbyssScene extends FieldScene {
     this.clapIt = this.addInteract({ x: 0, z: 0, r: 2, label: '拍手する', show: () => !!this.danceTarget(), action: () => this.clap() });
   }
 
+  // ---------------------------------------------------------------- 版7.6 ラスボス：嘆きの尖塔の台の「蝕の門」（世界8のボスをたおすと開く）
+  async setupFinaleGate() {
+    let g;
+    try { g = await loadGLB('assets/models/env/finale_gate.glb'); } catch (e) { console.warn('[finale gate]', e); return; }
+    if (!this.scene) return;
+    const root = g.scene.clone(true);
+    setupStatic(root, { outline: 0.03 });
+    root.position.set(FGATE.x, this.groundAt(FGATE.x, FGATE.z) - 0.04, FGATE.z);
+    root.rotation.y = FGATE.yaw;
+    this.scene.add(root);
+    this.fgate = root;
+    root.traverse((o) => { if (o.isMesh && /^fgate_swirl_glow/.test(o.name)) this.fgateSwirl = o; });
+    // 2本の柱の当たり（門が開くまでは消しておく）
+    const rx = Math.cos(FGATE.yaw), rz = -Math.sin(FGATE.yaw);
+    this.fgateCols = [-1, 1].map((s) => this.colliders.add(FGATE.x + rx * 2.6 * s, FGATE.z + rz * 2.6 * s, 0.85));
+    const fx = Math.sin(FGATE.yaw), fz = Math.cos(FGATE.yaw);
+    this.addInteract({ x: FGATE.x + fx * 1.4, z: FGATE.z + fz * 1.4, r: 3.0, label: '蝕の門', show: () => bossBeaten(8), action: () => this.enterFinale() });
+    this.refreshFinaleGate();
+  }
+  refreshFinaleGate() {
+    const on = bossBeaten(8);
+    if (this.fgate) this.fgate.visible = on;
+    for (const c of this.fgateCols || []) c.on = on;
+  }
+  async enterFinale() {
+    if (this.battle || this.cinema) return;
+    const r = await this.hud.talk([{ who: '', text: S.flags.finalWin
+      ? '黒い太陽の門。中の神殿では、蝕の魔皇がまた眠っている。入る？'
+      : '黒い太陽の形をした門が、紫のうずを巻いている。この先に、すべての黒幕がいる気がする……。入る？（ラスボスとの戦い・Lv100）', choices: ['入る', 'やめておく'] }]);
+    if (r !== 0 || !this.scene) return;
+    audio.sfx('warp');
+    save();
+    this.cinema = true;
+    this.fx.pillar(this.player.pos.clone(), { color: 0xc8a0ff, height: 8, radius: 1.8, life: 1.2 });
+    setTimeout(() => go('finale', {}), 600);
+  }
+
   // ---------------------------------------------------------------- 休み場とひとっとび移動
   mapTitle() { return `世界8　${this.W.name}`; }
   mapView() { return { cx: 0, cz: 0, half: 106 }; }
@@ -421,7 +472,11 @@ export class AbyssScene extends FieldScene {
     }
     const f = L.points.doorFront, g = L.points.door;
     out.push({ key: 'w8:bossdoor', name: this.W.bossDoor || 'ボスの扉の前', short: 'ボス', icon: '★', color: '#E8A040', x: f[0], z: f[2], yaw: Math.atan2(g[0] - f[0], g[2] - f[2]), here: here(f[0], f[2]),
-      locked: !S.flags.w8door, lockText: '鎖の大橋の門が開くと来られる', desc: S.flags.boss8Caught ? '鎖の大橋の門の前。' : '鎖の大橋の門の前。橋の先の玉座で、魔竜王が眠っている。' });
+      locked: !S.flags.w8door, lockText: '鎖の大橋の門が開くと来られる', desc: '鎖の大橋の門の前。橋の先の玉座で、魔竜王が眠っている。' });
+    if (bossBeaten(8)) {
+      const fx = Math.sin(FGATE.yaw), fz = Math.cos(FGATE.yaw), x = FGATE.x + fx * 3.4, z = FGATE.z + fz * 3.4;
+      out.push({ key: 'w8:finale', name: '蝕の門', short: '蝕の門', icon: '◉', color: '#FF6A4A', x, z, pinX: x + 4, pinZ: z + 3, yaw: FGATE.yaw + Math.PI, here: here(x, z), desc: '嘆きの尖塔の台に開いた、黒い太陽の門。この先の神殿で、ラスボス「蝕の魔皇」が待っている。' });
+    }
     return out;
   }
   onTravel() {
@@ -1925,6 +1980,9 @@ export class AbyssScene extends FieldScene {
       '紫の空に、千年ぶりの朝の光がさしこむ。魔界の黒い霧が、少しずつ晴れていく……。',
       all8 ? '──八つの世界のボスを、すべて鎮めた！ あなたの名は「八門の魔獣使い」として語りつがれるだろう。' : '──世界8のボスを鎮めた！ まだ鎮めていない世界のボスにも挑んでみよう。',
       '──街の掲示板に「四腕の魔将」のうわさが張り出された！（2〜4人で挑むマルチボス）',
+      { who: 'ネザリオン', text: '……魔獣使いよ。わたしを闇へさそったのは、黒い太陽「蝕」の魔皇だ。' },
+      { who: 'ネザリオン', text: '嘆きの尖塔の台に、魔皇の門が開いたはずだ。すべての黒幕は、その先にいる……。' },
+      '──嘆きの尖塔の台に「蝕の門」が開いた！（ラスボスとの戦い）',
     ]);
     if (titles.length) await this.hud.talk([`称号「${titles.join('」「')}」を手に入れた！`]);
     const C = await import('../game/capture.js');
@@ -1974,6 +2032,10 @@ export class AbyssScene extends FieldScene {
       this.onBossDefeat(b.origActive);
     }
     if (res === 'boss' || (!this.boss && res !== 'lose')) this.bossState = 'none';
+    if (res === 'boss' && this.fgate && !this.fgate.visible) {
+      this.refreshFinaleGate();
+      this.fx.pillar(this.fgate.position.clone(), { color: 0xff6a4a, height: 14, radius: 3, life: 2.2 });
+    }
     this.refreshPartnerHud();
     refreshQuest(this);
     this.setGoal(null);
@@ -2106,6 +2168,7 @@ export class AbyssScene extends FieldScene {
       }
     }
     if (this.battle && this.bossState === 'battle') this.updateBossFx(dt);
+    if (this.fgateSwirl && this.fgate.visible) this.fgateSwirl.rotation.z -= dt * 1.1;
     this.updateShades(dt);
     this.updateKegare(rdt);
     this.fieldTick(dt);

@@ -128,6 +128,8 @@ export function questFor(w) {
     }
     return ['魔竜王の玉座へ', '鎖の大橋の先。鎖の魔竜王ネザリオンが眠っている'];
   }
+  // 版7.6 ラスボス：世界8の嘆きの尖塔の台の「蝕の門」の先
+  if (!F.finalWin) return w && w.constructor.name === 'FinaleScene' ? ['蝕の魔皇をたおそう', '神殿のまんなかで眠っている。近づくと戦いが始まる'] : ['蝕の門へ（ラスボス）', '世界8の嘆きの尖塔の台。地図の「蝕の門」から行ける'];
   const R = S.rank || { tier: 0, pts: 0 };
   if (!F.multi2Win) return ['たたら場の巨人に挑もう', '街の掲示板から（AIの仲間と協力）'];
   if (!F.multi3Win) return ['幻の都の精霊に挑もう', '街の掲示板から（本物を見破ろう）'];

@@ -175,7 +175,7 @@ export class SkyIsleScene extends FieldScene {
     this.onWeather = (w) => { if (w === 'rainbow') S.flags.w7rbN = (S.flags.w7rbN || 0) + 1; this.weatherHint(w); };
     if (S.world.weather === 'rainbow' && !S.flags.w7rbN) S.flags.w7rbN = 1;
     this.bossState = 'none';
-    if (!F.boss7Caught) this.spawnBoss();
+    this.spawnBoss();   // 版7.6：捕まえたあとも、また出てくる（再挑戦できる）
     refreshQuest(this);
     this.updateRainbow(0, true);
     if (params.from === 'gate') { this.fx.pillar(this.warpPos, { color: 0xbff4ff, height: 9, radius: 2.4, life: 1.6 }); audio.sfx('warp'); }
@@ -382,7 +382,7 @@ export class SkyIsleScene extends FieldScene {
     }
     const f = L.points.doorFront, g = L.points.door;
     out.push({ key: 'w7:bossdoor', name: this.W.bossDoor || 'ボスの扉の前', short: 'ボス', icon: '★', color: '#E8A040', x: f[0], z: f[2], yaw: Math.atan2(g[0] - f[0], g[2] - f[2]), here: here(f[0], f[2]),
-      locked: !S.flags.w7door, lockText: '大気流の台が動くと来られる', desc: S.flags.boss7Caught ? '大気流の台の前。' : '大気流の台の前。この台から、天空の王の玉座へ跳べる。' });
+      locked: !S.flags.w7door, lockText: '大気流の台が動くと来られる', desc: '大気流の台の前。この台から、天空の王の玉座へ跳べる。' });
     return out;
   }
   onTravel() {

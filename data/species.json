@@ -1426,5 +1426,19 @@
     "lore": "太陽と月が重なる日にだけ現れる、半身が太陽、半身が夜の大獣。現れると世界から昼と夜の区別が消え、魔獣たちが眠れなくなる。体の右は昼を、左は夜を食べるという。",
     "habitat": "レイド（天の大祭壇・20人）", "tips": "レイドでしずめると、20人の中の1人だけがゲットできる（与えたダメージが多いほど当たりやすい）。光の魔獣がよく効く。目くらましとまどいに気をつけよう。",
     "spawn": null
+  },
+  "noxvald": {
+    "no": 103, "name": "ノクスヴァルト", "title": "蝕の魔皇", "line": "demon", "world": 8, "roman": "NOXVALD", "role": "atk", "element": "dark", "kind": "boss", "final": true, "badge": "ラスボス",
+    "colors": { "main": "#1C1824", "sub": "#7A1626", "acc": "#B070FF" },
+    "shiny": { "main": "#ECE6DA", "sub": "#2A5A9A", "acc": "#FFD45A" },
+    "base": { "hp": 134, "atk": 118, "def": 96, "spd": 70, "sp": 100 },
+    "skills": ["shokumetsunotaiken", "maounonirenzan", "kokuyokunohane", "runenokourin", "kokujitsunohoshi", "maounotosshin", "shokunobunshin"],
+    "variants": {}, "partName": "背中の光輪",
+    "patterns": [0], "patScale": 14,
+    "height": 5.0, "radius": 2.0, "speed": 2.4, "run": 6.0, "cry": 0.32, "food": "honetsukiniku",
+    "catch": 1.0, "behavior": "boss",
+    "lore": "八つの世界の空に、ときどき浮かぶ黒い太陽「蝕」。その光から生まれた鎧の魔皇。魔竜王ネザリオンを闇へさそったのも、この魔皇だという。蝕の神殿で、八つの世界をこえてきた魔獣使いだけを待っている。勝った者には、黒い太陽を晴らす力を分けあたえるという。",
+    "habitat": "蝕の神殿（世界8の「蝕の門」の先・ラスボス）", "tips": "HPが3分の2を切ると光輪が燃え、3分の1を切ると黒い太陽が空をおおって箱の中が暗くなる。灯のまわりしか見えないので、灯を箱のまんなかに置いて、来る弾をよく見よう。光の魔獣がよく効く。",
+    "spawn": null
   }
 }

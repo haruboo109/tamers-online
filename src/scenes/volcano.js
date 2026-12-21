@@ -103,7 +103,7 @@ export class VolcanoScene extends FieldScene {
     audio.bgm(this.fieldBgm());
     this.onWeather = (w) => this.weatherHint(w);
     this.bossState = 'none';
-    if (!S.flags.boss2Caught) this.spawnBoss();
+    this.spawnBoss();   // 版7.6：捕まえたあとも、また出てくる（再挑戦できる）
     refreshQuest(this);
     if (params.from === 'gate') { this.fx.pillar(this.warpPos, { color: 0xffb86a, height: 9, radius: 2.4, life: 1.6 }); audio.sfx('warp'); }
     if (startRest) { this.fx.pillar(this.player.pos.clone(), { color: 0xa8f5c8, height: 7, radius: 1.4, life: 1.4 }); audio.sfx('warp'); }
@@ -264,7 +264,7 @@ export class VolcanoScene extends FieldScene {
     }
     const f = L.points.doorFront, g = L.points.door;
     out.push({ key: 'w2:bossdoor', name: this.W.bossDoor || 'ボスの扉の前', short: 'ボス', icon: '★', color: '#E87A2E', x: f[0], z: f[2], yaw: Math.atan2(g[0] - f[0], g[2] - f[2]), here: here(f[0], f[2]),
-      locked: !S.flags.w2door, lockText: '火口の大扉が開くと来られる', desc: S.flags.boss2Caught ? '火口の大扉の前。' : '火口の大扉の前。この先の玉座で、熔岩の鎧竜が眠っている。' });
+      locked: !S.flags.w2door, lockText: '火口の大扉が開くと来られる', desc: '火口の大扉の前。この先の玉座で、熔岩の鎧竜が眠っている。' });
     return out;
   }
   canReturnTown() { return !this.battle; }
@@ -1036,6 +1036,7 @@ export class VolcanoScene extends FieldScene {
   // ---------------------------------------------------------------- 毎フレーム
   update(dt, rdt) {
     this.baseUpdate(dt, rdt);
+    this.fieldTick(dt);   // 版7.6：世界2でも罠のボタンとボスの再挑戦（前は呼ばれていなかった）
     const P = this.player;
     if (P.speedNow < 0.1 && !this.battle) this.stillT += rdt; else this.stillT = 0;
     if (!this.battle && !this.cinema) {

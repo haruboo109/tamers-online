@@ -81,7 +81,7 @@ export class FieldScene extends WorldScene {
     audio.bgm(this.fieldBgm());
     this.onWeather = (w) => this.weatherHint(w);
     this.bossState = 'none';
-    if (!S.flags.bossCaught) this.spawnBoss();
+    this.spawnBoss();   // 版7.6：捕まえたあとも、また出てくる（再挑戦できる）
     refreshQuest(this);
     if (params.from === 'gate') { this.fx.pillar(this.warpPos, { color: 0x9cff8a, height: 9, radius: 2.4, life: 1.6 }); audio.sfx('warp'); }
     if (startRest) { this.fx.pillar(this.player.pos.clone(), { color: 0xa8f5c8, height: 7, radius: 1.4, life: 1.4 }); audio.sfx('warp'); }
@@ -173,7 +173,7 @@ export class FieldScene extends WorldScene {
     }
     const f = L.points.rootgateFront, g = L.points.rootgate;
     out.push({ key: 'w1:bossdoor', name: this.W.bossDoor || 'ボスの扉の前', short: 'ボス', icon: '★', color: '#E87A2E', x: f[0], z: f[2], yaw: Math.atan2(g[0] - f[0], g[2] - f[2]), here: here(f[0], f[2]),
-      locked: !S.flags.rootGate, lockText: '根の門が開くと来られる', desc: S.flags.bossCaught ? '大樹の広場の前。' : '根の門の前。この先の大樹の広場で、花冠の獅子王が眠っている。' });
+      locked: !S.flags.rootGate, lockText: '根の門が開くと来られる', desc: '根の門の前。この先の大樹の広場で、花冠の獅子王が眠っている。' });
     // 休み場は spawn の位置に着く
     for (const d of out) if (d.spawn) { d.x = d.spawn[0]; d.z = d.spawn[2]; }
     return out;
@@ -525,6 +525,20 @@ export class FieldScene extends WorldScene {
       this.hud.setTrapButton(!!S.flags.trapLearned && n > 0 && !this.battle && !this.cinema, n);
     }
     if (this.traps && this.traps.length) this.updateTraps(dt);
+    this.bossRespawnTick();
+  }
+  /**
+   * 版7.6：ボスの再挑戦。ボスが去ったら（勝った・捕まえた）、ボスの場所から十分はなれてもどると、また眠っている。
+   * （前は、世界に入りなおさないと出てこず、捕まえたあとは二度と出てこなかった）
+   */
+  bossRespawnTick() {
+    if (!this.bossPos || typeof this.spawnBoss !== 'function' || !this.player) return;
+    if (this.boss) { this._bossWas = true; return; }
+    if (!this._bossWas || this.battle || this.cinema || this._bossRespawn) return;
+    const P = this.player.pos;
+    if (Math.hypot(P.x - this.bossPos.x, P.z - this.bossPos.z) < 34) return;
+    this._bossWas = false; this._bossRespawn = true;
+    Promise.resolve(this.spawnBoss()).catch((e) => console.error('[boss] respawn', e)).finally(() => { this._bossRespawn = false; });
   }
   async openTrapPicker() {
     if (this.battle || this.cinema || this.hud.talking) return;
@@ -1038,6 +1052,7 @@ export class FieldScene extends WorldScene {
   // ---------------------------------------------------------------- 毎フレーム
   update(dt, rdt) {
     this.baseUpdate(dt, rdt);
+    this.fieldTick(dt);   // 版7.6：世界1でも罠のボタンとボスの再挑戦（前は呼ばれていなかった）
     const P = this.player;
     if (P.speedNow < 0.1 && !this.battle) this.stillT += rdt; else this.stillT = 0;
     // 野生

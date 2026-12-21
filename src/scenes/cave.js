@@ -143,7 +143,7 @@ export class CaveScene extends FieldScene {
     audio.bgm(this.pickBgm());
     this.onWeather = (w) => this.weatherHint(w);
     this.bossState = 'none';
-    if (!F.boss6Caught) this.spawnBoss();
+    this.spawnBoss();   // 版7.6：捕まえたあとも、また出てくる（再挑戦できる）
     refreshQuest(this);
     CAVE.uCaveDark.value = 1;
     this.updateLights(0, true);
@@ -344,7 +344,7 @@ export class CaveScene extends FieldScene {
     }
     const f = L.points.doorFront, g = L.points.door;
     out.push({ key: 'w6:bossdoor', name: this.W.bossDoor || 'ボスの扉の前', short: 'ボス', icon: '★', color: '#E8A040', x: f[0], z: f[2], yaw: Math.atan2(g[0] - f[0], g[2] - f[2]), here: here(f[0], f[2]),
-      locked: !S.flags.w6door, lockText: '心臓の扉が開くと来られる', desc: S.flags.boss6Caught ? '鉱脈の心臓の扉の前。' : '鉱脈の心臓の扉の前。この奥に、晶脈の竜蟲がひそんでいる。' });
+      locked: !S.flags.w6door, lockText: '心臓の扉が開くと来られる', desc: '鉱脈の心臓の扉の前。この奥に、晶脈の竜蟲がひそんでいる。' });
     return out;
   }
   onTravel() {

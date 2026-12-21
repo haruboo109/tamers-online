@@ -163,7 +163,7 @@ export class SeaScene extends FieldScene {
     audio.bgm(this.pickBgm());
     this.onWeather = (w) => this.weatherHint(w);
     this.bossState = 'none';
-    if (!S.flags.boss5Caught) this.spawnBoss();
+    this.spawnBoss();   // 版7.6：捕まえたあとも、また出てくる（再挑戦できる）
     refreshQuest(this);
     if (params.from === 'gate') { this.fx.pillar(this.warpPos, { color: 0x9fe8ff, height: 9, radius: 2.4, life: 1.6 }); audio.sfx('warp'); }
     if (startRest) { this.fx.pillar(this.player.pos.clone(), { color: 0xa8f5c8, height: 7, radius: 1.4, life: 1.4 }); audio.sfx('warp'); }
@@ -424,7 +424,7 @@ export class SeaScene extends FieldScene {
     }
     const f = L.points.doorFront, g = L.points.door;
     out.push({ key: 'w5:bossdoor', name: this.W.bossDoor || 'ボスの扉の前', short: 'ボス', icon: '★', color: '#4FA6E8', x: f[0], z: f[2], yaw: Math.atan2(g[0] - f[0], g[2] - f[2]), here: here(f[0], f[2]),
-      locked: !S.flags.w5door, lockText: '大聖堂の扉が開くと来られる', desc: S.flags.boss5Caught ? '深淵の大聖堂の扉の前。' : '深淵の大聖堂の扉の前。この奥で、潮の女王が眠っている。' });
+      locked: !S.flags.w5door, lockText: '大聖堂の扉が開くと来られる', desc: '深淵の大聖堂の扉の前。この奥で、潮の女王が眠っている。' });
     return out;
   }
   canReturnTown() { return !this.battle; }

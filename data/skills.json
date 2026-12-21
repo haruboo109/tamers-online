@@ -512,5 +512,12 @@
   "shokunokousen": { "name": "蝕の光線", "unique": true, "element": "dark", "kind": "breath", "power": 34, "dur": 2.4, "tick": 0.2, "range": 15, "arc": 24, "anim": "breath", "desc": "口から昼と夜がまざった光線を放ち、一直線にゆっくりなぎはらう。", "cd": 10 },
   "hiruyorunotsume": { "name": "昼夜の爪", "element": "dark", "kind": "melee", "power": 48, "hits": 2, "hitGap": 0.3, "range": 4.4, "arc": 150, "knock": 2, "anim": "attack2", "hit": 0.48, "desc": "太陽の爪と夜の爪で、前を2回なぎはらう。", "cd": 5 },
   "nisshokunotama": { "name": "日食の玉", "element": "dark", "kind": "proj", "power": 44, "count": 3, "spread": 18, "speed": 11, "explode": 2.2, "anim": "attack1", "hit": 0.4, "desc": "黒い太陽の玉を3つ撃ち出す。当たると爆発する。", "cd": 6 },
-  "nisshoku": { "name": "日食", "element": "none", "kind": "buff", "buff": { "def": 0.3 }, "dur": 6, "anim": "roar", "desc": "昼と夜を入れかえる。体の左右の「昼の側」と「夜の側」が入れかわる。", "cd": 20 }
+  "nisshoku": { "name": "日食", "element": "none", "kind": "buff", "buff": { "def": 0.3 }, "dur": 6, "anim": "roar", "desc": "昼と夜を入れかえる。体の左右の「昼の側」と「夜の側」が入れかわる。", "cd": 20 },
+  "shokumetsunotaiken": { "name": "蝕滅の大剣", "unique": true, "element": "dark", "kind": "aoe", "power": 150, "radius": 9, "knock": 6, "anim": "skill", "hit": 0.66, "desc": "紅い大剣を高くかかげ、黒い太陽の力をこめて地にたたきつける。床のひびから闇があふれ出す。", "cd": 12 },
+  "maounonirenzan": { "name": "魔皇の二連斬", "element": "dark", "kind": "melee", "power": 82, "hits": 2, "hitGap": 0.35, "range": 5.2, "arc": 140, "knock": 3, "anim": "attack1", "hit": 0.34, "desc": "大剣で、前を2回切りはらう。", "cd": 5 },
+  "kokuyokunohane": { "name": "黒翼の羽根", "element": "dark", "kind": "proj", "power": 58, "count": 7, "spread": 60, "speed": 13, "anim": "wings", "hit": 0.5, "desc": "大きな翼を打ちならし、紫の結晶の羽根をいっせいに飛ばす。", "cd": 7 },
+  "runenokourin": { "name": "ルーンの光輪", "element": "light", "kind": "line", "power": 70, "range": 18, "width": 1.4, "anim": "cast", "hit": 0.6, "desc": "背中の光輪のルーンから、何本もの光の線を放つ。", "cd": 8 },
+  "kokujitsunohoshi": { "name": "黒日の星落とし", "element": "fire", "kind": "bombs", "power": 74, "count": 12, "radius": 2.0, "spread": 12, "around": "arena", "delay": 1.2, "anim": "roar", "hit": 0.8, "desc": "黒い太陽から、燃える星を戦場に降らせる。", "cd": 10 },
+  "maounotosshin": { "name": "魔皇の突進", "element": "dark", "kind": "charge", "power": 96, "windup": 0.9, "dash": 14, "knock": 7, "armor": true, "anim": "attack2", "desc": "翼で地をけり、大剣を前にして一直線に突っこむ。", "cd": 7 },
+  "shokunobunshin": { "name": "蝕の分身", "element": "dark", "kind": "clone", "power": 64, "count": 2, "anim": "cast", "desc": "黒い太陽の光で、自分の影を2つ生み出す。どれが本物か見きわめよう。", "cd": 14 }
 }

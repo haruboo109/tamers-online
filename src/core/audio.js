@@ -51,9 +51,14 @@ const TRACKS = {
   multi7: { bpm: 148, root: 66, scale: [0, 2, 4, 6, 7, 9, 10], prog: [0, 6, 5, 4, 0, 6, 3, 4], seed: 233, lead: 'square', pad: true, bass: true, drums: 3, swing: 0, vol: 0.88, chime: true, taiko: true },
   raid: { bpm: 150, root: 62, scale: MINOR, prog: [0, 5, 3, 4, 0, 6, 4, 4], seed: 307, lead: 'saw', pad: true, bass: true, drums: 3, swing: 0, vol: 0.88, taiko: true },
   multi8: { bpm: 138, root: 55, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 5, 0, 6, 3, 5, 4, 4], seed: 239, lead: 'saw', pad: true, bass: true, drums: 3, swing: 0, vol: 0.88, organ: true, taiko: true, chainc: true },
+  // 版7.6 ラスボス：蝕の神殿（静かな合唱と遠い鐘）／蝕の魔皇（いちばん速い・8つの世界のボス曲の旋律）／黒い太陽が晴れたあと（明るい鐘と合唱）
+  temple: { bpm: 56, root: 52, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 5, 6, 3, 0, 1, 4, 4], seed: 241, lead: 'bell', pad: true, bass: true, drums: 0, swing: 0, vol: 0.72, organ: true, choir: true, toll: true },
+  final: { bpm: 176, root: 52, scale: [0, 1, 3, 5, 7, 8, 11], prog: [0, 1, 6, 5, 0, 1, 3, 4], seed: 251, lead: 'saw', pad: true, bass: true, drums: 3, swing: 0, vol: 0.94, organ: true, choir: true, taiko: true, toll: true, medley: true },
+  ending: { bpm: 80, root: 64, scale: MAJOR, prog: [0, 4, 5, 3, 0, 4, 3, 4], seed: 257, lead: 'bell', pad: true, bass: true, drums: 0, swing: 0, vol: 0.78, choir: true, chime: true },
 };
 // 最後のボスの曲にまぜる、これまでの世界のボス曲の旋律
 const MEDLEY = ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7'];
+const MEDLEY_FINAL = [...MEDLEY, 'boss8'];
 
 class GameAudio {
   constructor() { this.ctx = null; this.bgmName = ''; this.vol = { bgm: 0.6, sfx: 0.8 }; this._timer = null; }
@@ -346,7 +351,8 @@ class GameAudio {
       if (T.chainc && s === 6 && ((step * 3 + loop) % 7 === 0)) this.noise(0.35, { vol: 0.03, filter: 'bandpass', f0: 900, f1: 1500, q: 6, at, dest });
       // 最後のボス：2周目からは、これまでのボス曲の旋律を1小節ずつ、オクターブ上でかさねる
       if (T.medley && loop >= 1 && s % 2 === 0) {
-        const id = MEDLEY[(loop - 1 + Math.floor(bar / 2)) % MEDLEY.length];
+        const ML = T === TRACKS.final ? MEDLEY_FINAL : MEDLEY;      // ラスボスは世界8のボス曲もまぜる
+        const id = ML[(loop - 1 + Math.floor(bar / 2)) % ML.length];
         const md = TRACKS[id];
         tr.medley ||= {};
         const song = (tr.medley[id] ||= this._compose(md));

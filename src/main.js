@@ -7,7 +7,7 @@ import { loadData, modelUrl, charUrl, STARTERS } from './game/data.js';
 import { loadFxModels } from './game/actors.js';
 import { S, load, hasSave } from './game/state.js';
 
-export const VERSION = '第2部 版7.5';
+export const VERSION = '第2部 版7.6';
 const bar = document.getElementById('bootBar');
 const msg = document.getElementById('bootMsg');
 
@@ -31,6 +31,7 @@ const scenes = {
   stormring: () => import('./scenes/stormring.js').then((m) => new m.StormRingScene()),
   sealhall: () => import('./scenes/sealhall.js').then((m) => new m.SealHallScene()),
   raid: () => import('./scenes/raid.js').then((m) => new m.RaidScene()),
+  finale: () => import('./scenes/finale.js').then((m) => new m.FinaleScene()),
   arena: () => import('./scenes/arena.js').then((m) => new m.ArenaScene()),
 };
 

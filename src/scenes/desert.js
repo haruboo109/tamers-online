@@ -110,7 +110,7 @@ export class DesertScene extends FieldScene {
     audio.bgm(this.fieldBgm());
     this.onWeather = (w) => this.weatherHint(w);
     this.bossState = 'none';
-    if (!S.flags.boss3Caught) this.spawnBoss();
+    this.spawnBoss();   // 版7.6：捕まえたあとも、また出てくる（再挑戦できる）
     refreshQuest(this);
     if (params.from === 'gate') { this.fx.pillar(this.warpPos, { color: 0xffd45a, height: 9, radius: 2.4, life: 1.6 }); audio.sfx('warp'); }
     if (startRest) { this.fx.pillar(this.player.pos.clone(), { color: 0xa8f5c8, height: 7, radius: 1.4, life: 1.4 }); audio.sfx('warp'); }
@@ -285,7 +285,7 @@ export class DesertScene extends FieldScene {
     }
     const f = L.points.doorFront, g = L.points.door;
     out.push({ key: 'w3:bossdoor', name: this.W.bossDoor || 'ボスの扉の前', short: 'ボス', icon: '★', color: '#A774FF', x: f[0], z: f[2], yaw: Math.atan2(g[0] - f[0], g[2] - f[2]), here: here(f[0], f[2]),
-      locked: !S.flags.w3door, lockText: '王墓の扉が開くと来られる', desc: S.flags.boss3Caught ? '王墓の扉の前。' : '王墓の扉の前。この奥の祭壇で、黄金の大さそりが眠っている。' });
+      locked: !S.flags.w3door, lockText: '王墓の扉が開くと来られる', desc: '王墓の扉の前。この奥の祭壇で、黄金の大さそりが眠っている。' });
     return out;
   }
   canReturnTown() { return !this.battle; }
